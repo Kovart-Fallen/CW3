@@ -1,3 +1,4 @@
 id,date,stage,found_by,test_kind,severity,description,fix_commit,regression_test
 D-001,2026-11-15,skeleton,unit test run,unit,high,"HeirGenerator.generate(count = число всех пар класс/способность) зацикливался: комбинация помечалась использованной до проверки имени, и при совпадении имени исчезала из доступных",67ec7d0,HeirGeneratorTest.maxCount_isAvailable_andMoreIsRejected
 D-002,2026-11-15,skeleton,test output review,unit,low,"TmxMapParser при битом XML печатал [Fatal Error] в stderr стандартным обработчиком JDK (шум в логах)",67ec7d0,TmxMapParserTest.emptyInput_isRejected / notXml_isRejected
+D-003,2026-11-16,0,CI (Ubuntu),integration,high,"gradlew закоммичен с режимом 100644: Ubuntu CI падал на ./gradlew: Permission denied (exit 126), Windows CI проходил",009cada,GradlewExecutableTest.gradlew_isExecutable_onPosix
