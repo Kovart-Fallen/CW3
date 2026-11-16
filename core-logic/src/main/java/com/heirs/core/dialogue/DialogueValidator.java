@@ -21,12 +21,35 @@ public final class DialogueValidator {
             return errors;                         // дальше проверять нечего
         }
 
-        // 1. все ссылки next существуют
+        // 1. все ссылки next существуют, условия/действия/плейсхолдеры известны,
+        //    в каждом непустом узле есть вариант без условия (FR-DLG-05, ТЗ 7.2)
         for (DialogueNode node : tree.nodes().values()) {
+            if (node.id() == null || node.id().isBlank()) {
+                errors.add("node with blank id");
+            }
+            if (node.speaker() == null || node.speaker().isBlank()) {
+                errors.add("node '" + node.id() + "': speaker is required");
+            }
+            DialogueText.validate(node.text())
+                    .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+            boolean hasUnconditional = false;
             for (DialogueChoice c : node.choices()) {
                 if (c.next() != null && !tree.nodes().containsKey(c.next())) {
                     errors.add("node '" + node.id() + "': choice leads to unknown node '" + c.next() + "'");
                 }
+                if (c.condition() == null) {
+                    hasUnconditional = true;
+                } else {
+                    ConditionEvaluator.validate(c.condition())
+                            .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+                }
+                ActionExecutor.validate(c.action())
+                        .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+                DialogueText.validate(c.text())
+                        .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+            }
+            if (!node.choices().isEmpty() && !hasUnconditional) {
+                errors.add("node '" + node.id() + "': no unconditional choice (player can be trapped)");
             }
         }
 
