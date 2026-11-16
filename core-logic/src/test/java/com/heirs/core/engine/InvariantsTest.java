@@ -133,6 +133,12 @@ class InvariantsTest {
         assertThat(Invariants.violations(depthZero)).anyMatch(v -> v.startsWith("I5: depth"));
         assertThat(Invariants.violations(negativeGold)).anyMatch(v -> v.startsWith("I5: run gold"));
         assertThat(Invariants.violations(maxCooldown)).noneMatch(v -> v.startsWith("I5:"));
+
+        Hero shielded = TestStates.warrior(TestStates.START);
+        shielded.activateShield();
+        RunState shieldState = TestStates.state(
+                TestStates.level(1), shielded, List.of(), List.of());
+        assertThat(Invariants.violations(shieldState)).noneMatch(v -> v.startsWith("I5:"));
     }
 
     @Test

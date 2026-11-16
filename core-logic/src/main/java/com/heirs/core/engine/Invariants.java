@@ -95,6 +95,16 @@ public final class Invariants {
         if (hero.abilityCooldown() < 0 || hero.abilityCooldown() > hero.ability().cooldown()) {
             violations.add("I5: ability cooldown out of range: " + hero.abilityCooldown());
         }
+        if (hero.shieldAbsorb() < 0 || hero.shieldAbsorb() > Hero.SHIELD_ABSORPTION) {
+            violations.add("I5: shield absorption out of range: " + hero.shieldAbsorb());
+        }
+        if (hero.shieldTurns() < 0 || hero.shieldTurns() > Hero.SHIELD_TURNS) {
+            violations.add("I5: shield turns out of range: " + hero.shieldTurns());
+        }
+        if ((hero.shieldTurns() == 0) != (hero.shieldAbsorb() == 0)) {
+            violations.add("I5: shield state is inconsistent: absorb="
+                    + hero.shieldAbsorb() + ", turns=" + hero.shieldTurns());
+        }
 
         // I6: суммарная стоимость врагов не превышает бюджет угрозы глубины.
         if (state.depth() >= 1) {

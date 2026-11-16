@@ -177,11 +177,14 @@ class RunStateHashTest {
         Hero cooling = new Hero(
                 "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(1, 1),
                 30, 30, 5, 2, 1, 0, 3);
+        Hero shielded = TestStates.warrior(new Point(1, 1));
+        shielded.activateShield();
         Hero renamed = new Hero(
                 "Другой", HeroClass.WARRIOR, Ability.DASH, new Point(1, 1),
                 30, 30, 5, 2, 1, 0, 0);
 
-        for (Hero hero : List.of(moved, wounded, stronger, armored, levelled, experienced, cooling, renamed)) {
+        for (Hero hero : List.of(
+                moved, wounded, stronger, armored, levelled, experienced, cooling, shielded, renamed)) {
             RunState variant = state(
                     TestStates.level(100),
                     hero,

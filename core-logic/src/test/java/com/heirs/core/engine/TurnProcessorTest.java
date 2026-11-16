@@ -335,7 +335,7 @@ class TurnProcessorTest {
     }
 
     @Test
-    void useAbility_isNotImplementedYet_andDoesNotConsumeTurn() {
+    void useAbility_onCooldown_isRejected_withoutConsumingTurn() {
         RunState state = combatState(List.of(), List.of());
         state.hero().startCooldown();
 

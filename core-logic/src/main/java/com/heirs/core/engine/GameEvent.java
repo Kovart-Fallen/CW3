@@ -1,6 +1,7 @@
 package com.heirs.core.engine;
 
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.meta.Ability;
 import java.util.Objects;
 
 /**
@@ -15,7 +16,11 @@ public sealed interface GameEvent
                 GameEvent.GoldPicked,
                 GameEvent.Descended,
                 GameEvent.LevelUp,
-                GameEvent.PlayerDied {
+                GameEvent.PlayerDied,
+                GameEvent.AbilityUsed,
+                GameEvent.ShieldActivated,
+                GameEvent.ShieldAbsorbed,
+                GameEvent.Healed {
 
     /** Сущность переместилась на свободную клетку. */
     record Moved(int entityId, Point from, Point to) implements GameEvent {
@@ -89,6 +94,50 @@ public sealed interface GameEvent
 
     /** Герой погиб; забег завершён (ТЗ, FR-CMB-02). */
     record PlayerDied() implements GameEvent {
+    }
+
+    /** Способность успешно применена; далее идут события её эффекта. */
+    record AbilityUsed(int heroId, Ability ability) implements GameEvent {
+        public AbilityUsed {
+            checkEntityId(heroId);
+            Objects.requireNonNull(ability, "ability");
+        }
+    }
+
+    /** Активирован барьер SHIELD. */
+    record ShieldActivated(int heroId, int absorption, int turns) implements GameEvent {
+        public ShieldActivated {
+            checkEntityId(heroId);
+            if (absorption < 1) {
+                throw new IllegalArgumentException("absorption must be >= 1: " + absorption);
+            }
+            if (turns < 1) {
+                throw new IllegalArgumentException("turns must be >= 1: " + turns);
+            }
+        }
+    }
+
+    /** Барьер поглотил часть урона (ТЗ, 6.3). */
+    record ShieldAbsorbed(int entityId, int amount) implements GameEvent {
+        public ShieldAbsorbed {
+            checkEntityId(entityId);
+            if (amount <= 0) {
+                throw new IllegalArgumentException("amount must be positive: " + amount);
+            }
+        }
+    }
+
+    /** Сущность восстановила HP; {@code remainingHp} — HP после лечения. */
+    record Healed(int entityId, int amount, int remainingHp) implements GameEvent {
+        public Healed {
+            checkEntityId(entityId);
+            if (amount <= 0) {
+                throw new IllegalArgumentException("amount must be positive: " + amount);
+            }
+            if (remainingHp < 0) {
+                throw new IllegalArgumentException("remainingHp must be >= 0: " + remainingHp);
+            }
+        }
     }
 
     private static void checkEntityId(int entityId) {

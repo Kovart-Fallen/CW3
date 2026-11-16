@@ -171,6 +171,47 @@ class HeroTest {
     }
 
     @Test
+    void shield_startsWithTenAbsorptionForFiveTurns() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.SHIELD), new Point(1, 1));
+
+        hero.activateShield();
+
+        assertThat(hero.shieldAbsorb()).isEqualTo(10);
+        assertThat(hero.shieldTurns()).isEqualTo(5);
+    }
+
+    @Test
+    void shield_absorbsExactlyTen_andEndsWhenExhausted() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.SHIELD), new Point(1, 1));
+        hero.activateShield();
+
+        assertThat(hero.absorbWithShield(6)).isEqualTo(6);
+        assertThat(hero.shieldAbsorb()).isEqualTo(4);
+        assertThat(hero.shieldTurns()).isEqualTo(5);
+
+        assertThat(hero.absorbWithShield(5)).isEqualTo(4);
+        assertThat(hero.shieldAbsorb()).isZero();
+        assertThat(hero.shieldTurns()).isZero();
+        assertThat(hero.absorbWithShield(5)).isZero();
+    }
+
+    @Test
+    void shield_expiresAfterFiveTicks_andIgnoresNegativeDamage() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.SHIELD), new Point(1, 1));
+        hero.activateShield();
+
+        for (int i = 0; i < Hero.SHIELD_TURNS; i++) {
+            hero.tickShield();
+        }
+
+        assertThat(hero.shieldTurns()).isZero();
+        assertThat(hero.shieldAbsorb()).isZero();
+        assertThat(hero.absorbWithShield(1)).isZero();
+        assertThatThrownBy(() -> hero.absorbWithShield(-1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void xpToNext_isTenTimesLevel() {
         assertThat(Hero.xpToNext(1)).isEqualTo(10);
         assertThat(Hero.xpToNext(7)).isEqualTo(70);
