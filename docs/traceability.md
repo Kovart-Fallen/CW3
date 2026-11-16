@@ -28,15 +28,15 @@
 | FR-CMB-04 (HEAL) | AbilityTest.heal_restoresCeilThirtyPercent_andStartsCooldown, heal_neverExceedsMaxHp, heal_roundsUpForNonDivisibleMaxHp, heal_atFullHealth_isInvalid_andConsumesNothing | Авто: unit + границы |
 | FR-CMB-04 (перезарядка) | AbilityTest.ability_cooldownLastsExactlyNInterveningTurns; TurnProcessorTest.useAbility_onCooldown_isRejected_withoutConsumingTurn | Авто: unit |
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
-| FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest, HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal | Авто (логика карты); экран — этап 9 |
-| FR-HUB-02, FR-HUB-03 | HubWorldTest.movesInFourDirections_butNotThroughWallsOrNpcs, npcNearby_*; HubContentTest | Авто: unit |
-| FR-HUB-04 | HubWorldTest.npcNearby_returnsFirstNeighbourInOrder_upRightDownLeft; HubContentTest.everyNpcIdFromHub_hasADialogueFile | Авто: unit + контент |
-| FR-HUB-05 | HubWorldTest.portalTarget_appearsOnlyOnPortalCell; HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal | Авто: unit + контент; запуск забега — этап 9 |
+| FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest, HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal, GameAssetsHeadlessTest.hubMapLoadsFromClasspath_andBuildsWorld | Авто (логика карты); UI — TC-002 |
+| FR-HUB-02, FR-HUB-03 | HubWorldTest.movesInFourDirections_butNotThroughWallsOrNpcs, npcNearby_*; HubContentTest; HubScreen | Авто: unit; UI — TC-002 |
+| FR-HUB-04 | HubWorldTest.npcNearby_returnsFirstNeighbourInOrder_upRightDownLeft; HubContentTest.everyNpcIdFromHub_hasADialogueFile; HubScreen | Авто: unit + контент; UI — TC-002 |
+| FR-HUB-05 | HubWorldTest.portalTarget_appearsOnlyOnPortalCell; HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal; HubScreen.startRun | Авто: unit + контент; UI — TC-004 |
 | FR-DLG-01, FR-DLG-02 | DialogueLoaderTest.realAssets_loadAndValidate, minimalValidDialogue_loads; DialogueSessionTest.* | Авто: 3 реальных файла + unit |
 | FR-DLG-03 | DialogueRulesTest.conditions_coverAllFourForms, canAfford_*; DialogueSessionTest.unaffordableChoice_*, flagConditionAndAction_* | Авто: unit + границы |
 | FR-DLG-04 | DialogueRulesTest.buyAction_*, setFlagAction_*, placeholders_render*; DialogueSessionTest.purchaseThroughDialogue_* | Авто: unit + покупка через диалог |
 | FR-DLG-05 | DialogueValidatorTest, DialogueRulesTest.validator_*, DialogueLoaderTest.unknownConditionActionAndPlaceholder_* | Авто: структура + контент |
-| FR-DLG-06 | — | Этап 9 (управление окном диалога) |
+| FR-DLG-06 | HubScreen: стрелки/цифры/Enter/Esc в окне диалога | Ручн. TC-002/TC-003 |
 | FR-DLG-07 | HubContentTest.everyNpcIdFromHub_hasADialogueFile (blacksmith/alchemist/keeper) | Авто: контент |
 | FR-HRS-01 | RunSummaryTest; GameSessionTest.finishRun_depositsGoldOnce_andBuildsSummary, deathImmediatelyBuildsSummary_andHeirMustBeChosenBeforeHub | Авто: unit + сценарий цикла |
 | FR-HRS-02 | MetaProgressTest.deposit_*; GameSessionTest.finishRun_depositsGoldOnce_andBuildsSummary, finishRun_appliesInheritanceRateWithFloor | Авто: unit + границы ставки |
@@ -50,6 +50,11 @@
 | FR-SAV-03 | JsonSaveRepositoryTest.failedWrite_doesNotDamagePreviousSave, backup_copiesCurrentSaveAndKeepsItOnDisk | Авто: атомарная запись/бэкап |
 | FR-SAV-04 | JsonSaveRepositoryTest.emptyFile_isQuarantinedAndReported, brokenJson_isQuarantined, unknownVersion_isRejected, negativeGold_isRejected, upgradeAboveMaximum_isRejected, missingRequiredField_isRejected, foreignAbility_isRejected, quarantine_doesNotOverwriteEarlierCorruptFile | Авто: @TempDir + фиксированное время |
 | FR-SAV-05 | JsonSaveRepositoryTest (путь передаётся в конструктор); каталог `<user.home>/.heirs-of-the-depths` — `GameContext` | Авто: параметр пути; каталог — game |
+| FR-MENU-01 | MainMenuScreen: стрелки/Enter, три пункта | Ручн. TC-001 |
+| FR-MENU-04 | DungeonScreen пауза по Esc и выход из забега через подтверждение | Ручн. TC-008 |
+| FR-UI-01 | GameAssetsHeadlessTest.fontContainsCyrillicGlyphs; FontFactory | Авто: headless FreeType + кириллица; UI — TC-010 |
+| FR-UI-02 | InputMapperTest (стрелки/WASD, Space+стрелка, Wait, Descend, Esc) | Авто: Mockito Input; UI — TC-004 |
+| FR-UI-03 | EventLogTest (последние 5 событий); DungeonScreen HUD | Авто: журнал; HUD — TC-005 |
 | FR-MENU-02 | MainMenuScreen: `hasContinue`/disabled пункт; `GameContext.loadSaveAtStartup` | Ручная проверка UI (логика загрузки — FR-SAV-01/04) |
 | FR-MENU-03 | JsonSaveRepositoryTest.backup_*; MainMenuScreen подтверждение; `GameContext.newGame` | Авто: backup; UI — ручная проверка |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
