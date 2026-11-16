@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "name": "floor1-dash",
+  "seed": 99,
+  "depth": 1,
+  "heir": { "name": "Кай", "class": "WARRIOR", "ability": "DASH" },
+  "commands": ["ABILITY:E", "WAIT"],
+  "expectedHash": "5df66f9c156b5d4d"
+}

@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "name": "floor1-move",
+  "seed": 2026,
+  "depth": 1,
+  "heir": { "name": "Мирена", "class": "ARCHER", "ability": "ARROW_VOLLEY" },
+  "commands": ["MOVE:N", "MOVE:S", "WAIT"],
+  "expectedHash": "8f2002dba832e5ff"
+}

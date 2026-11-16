@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "name": "floor1-wait",
+  "seed": 12345,
+  "depth": 1,
+  "heir": { "name": "Эрик", "class": "WARRIOR", "ability": "DASH" },
+  "commands": ["WAIT", "WAIT", "WAIT"],
+  "expectedHash": "a0534ccfbd2658d9"
+}
