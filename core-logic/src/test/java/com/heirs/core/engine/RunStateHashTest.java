@@ -8,6 +8,8 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.item.FloorItem;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.rng.GameRandom;
@@ -83,6 +85,19 @@ class RunStateHashTest {
 
         assertThat(state.stateHashHex()).matches("[0-9a-f]{16}");
         assertThat(Long.parseUnsignedLong(state.stateHashHex(), 16)).isEqualTo(state.stateHash());
+    }
+
+    @Test
+    void changingInventoryOrFloorItems_changesHash() {
+        RunState base = baseState();
+        RunState withInventory = baseState();
+        withInventory.inventory().add(ItemType.HEALING_POTION);
+        RunState withFloorItem = baseState();
+        withFloorItem.addFloorItems(List.of(
+                new FloorItem(new Point(6, 6), ItemType.HEALING_POTION)));
+
+        assertThat(withInventory.stateHash()).isNotEqualTo(base.stateHash());
+        assertThat(withFloorItem.stateHash()).isNotEqualTo(base.stateHash());
     }
 
     @Test

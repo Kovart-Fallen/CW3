@@ -9,6 +9,8 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.item.FloorItem;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.pathfinding.Pathfinder;
 import java.util.ArrayList;
@@ -75,6 +77,8 @@ public final class TurnProcessor {
             descended = consumed;
         } else if (command instanceof Command.UseAbility useAbility) {
             consumed = applyAbility(state, useAbility.direction(), events);
+        } else if (command instanceof Command.UseItem useItem) {
+            consumed = applyItem(state, useItem.slot(), events);
         } else {
             throw new IllegalStateException("unknown command: " + command);
         }
@@ -111,6 +115,7 @@ public final class TurnProcessor {
         hero.moveTo(target);
         events.add(new GameEvent.Moved(hero.id(), from, target));
         pickUpGold(state, target, events);
+        pickUpItem(state, hero, target, events);
         return true;
     }
 
@@ -122,6 +127,27 @@ public final class TurnProcessor {
             state.addGold(pile.amount());
             events.add(new GameEvent.GoldPicked(pile.position(), pile.amount()));
         }
+    }
+
+    private static void pickUpItem(
+            RunState state, Hero hero, Point target, List<GameEvent> events) {
+        Optional<FloorItem> found = state.itemAt(target);
+        if (found.isPresent() && state.inventory().add(found.get().item())) {
+            state.removeFloorItem(found.get());
+            events.add(new GameEvent.ItemPicked(target, found.get().item()));
+        }
+    }
+
+    private static boolean applyItem(RunState state, int slot, List<GameEvent> events) {
+        Hero hero = state.hero();
+        if (slot < 0 || slot >= state.inventory().size()) {
+            return false;
+        }
+        ItemType item = state.inventory().remove(slot);
+        int before = hero.hp();
+        hero.heal(item.healAmount());
+        events.add(new GameEvent.ItemUsed(hero.id(), item, hero.hp() - before, hero.hp()));
+        return true;
     }
 
     private boolean applyAbility(RunState state, Direction direction, List<GameEvent> events) {
@@ -156,6 +182,7 @@ public final class TurnProcessor {
             hero.moveTo(next);
             events.add(new GameEvent.Moved(hero.id(), current, next));
             pickUpGold(state, next, events);
+            pickUpItem(state, hero, next, events);
             current = next;
             steps++;
         }

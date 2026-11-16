@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.Ability;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,20 @@ class GameEventTest {
     }
 
     @Test
+    void itemEvents_carryItemAndHealing() {
+        GameEvent.ItemPicked picked =
+                new GameEvent.ItemPicked(new Point(2, 3), ItemType.HEALING_POTION);
+        GameEvent.ItemUsed used =
+                new GameEvent.ItemUsed(0, ItemType.HEALING_POTION, 15, 30);
+
+        assertThat(picked.position()).isEqualTo(new Point(2, 3));
+        assertThat(picked.item()).isEqualTo(ItemType.HEALING_POTION);
+        assertThat(used.item()).isEqualTo(ItemType.HEALING_POTION);
+        assertThat(used.healed()).isEqualTo(15);
+        assertThat(used.remainingHp()).isEqualTo(30);
+    }
+
+    @Test
     void invalidPayloads_areRejected() {
         assertThatThrownBy(() -> new GameEvent.Moved(-1, new Point(0, 0), new Point(1, 0)))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -120,15 +135,24 @@ class GameEventTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new GameEvent.Healed(0, 5, -1))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.ItemPicked(null, ItemType.HEALING_POTION))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new GameEvent.ItemUsed(0, null, 1, 10))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new GameEvent.ItemUsed(0, ItemType.HEALING_POTION, -1, 10))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.ItemUsed(0, ItemType.HEALING_POTION, 1, -1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void hierarchyIsSealed_withExactlyTwelveEventTypes() {
+    void hierarchyIsSealed_withExactlyFourteenEventTypes() {
         assertThat(GameEvent.class.isSealed()).isTrue();
         assertThat(Arrays.stream(GameEvent.class.getPermittedSubclasses()).map(Class::getSimpleName))
                 .containsExactlyInAnyOrder(
                         "Moved", "Attacked", "Damaged", "Died",
                         "GoldPicked", "Descended", "LevelUp", "PlayerDied",
-                        "AbilityUsed", "ShieldActivated", "ShieldAbsorbed", "Healed");
+                        "AbilityUsed", "ShieldActivated", "ShieldAbsorbed", "Healed",
+                        "ItemPicked", "ItemUsed");
     }
 }

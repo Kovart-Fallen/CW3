@@ -1,6 +1,7 @@
 package com.heirs.core.engine;
 
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.Ability;
 import java.util.Objects;
 
@@ -20,7 +21,9 @@ public sealed interface GameEvent
                 GameEvent.AbilityUsed,
                 GameEvent.ShieldActivated,
                 GameEvent.ShieldAbsorbed,
-                GameEvent.Healed {
+                GameEvent.Healed,
+                GameEvent.ItemPicked,
+                GameEvent.ItemUsed {
 
     /** Сущность переместилась на свободную клетку. */
     record Moved(int entityId, Point from, Point to) implements GameEvent {
@@ -133,6 +136,29 @@ public sealed interface GameEvent
             checkEntityId(entityId);
             if (amount <= 0) {
                 throw new IllegalArgumentException("amount must be positive: " + amount);
+            }
+            if (remainingHp < 0) {
+                throw new IllegalArgumentException("remainingHp must be >= 0: " + remainingHp);
+            }
+        }
+    }
+
+    /** Герой подобрал предмет с клетки. */
+    record ItemPicked(Point position, ItemType item) implements GameEvent {
+        public ItemPicked {
+            Objects.requireNonNull(position, "position");
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /** Использован предмет; {@code healed} может быть 0 при полном HP. */
+    record ItemUsed(int entityId, ItemType item, int healed, int remainingHp)
+            implements GameEvent {
+        public ItemUsed {
+            checkEntityId(entityId);
+            Objects.requireNonNull(item, "item");
+            if (healed < 0) {
+                throw new IllegalArgumentException("healed must be >= 0: " + healed);
             }
             if (remainingHp < 0) {
                 throw new IllegalArgumentException("remainingHp must be >= 0: " + remainingHp);

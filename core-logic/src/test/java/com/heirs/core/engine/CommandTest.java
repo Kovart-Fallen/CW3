@@ -31,9 +31,16 @@ class CommandTest {
     }
 
     @Test
-    void hierarchyIsSealed_withExactlyFourCommands() {
+    void useItem_keepsSlot_andRejectsNegative() {
+        assertThat(new Command.UseItem(3).slot()).isEqualTo(3);
+        assertThatThrownBy(() -> new Command.UseItem(-1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void hierarchyIsSealed_withExactlyFiveCommands() {
         assertThat(Command.class.isSealed()).isTrue();
         assertThat(Arrays.stream(Command.class.getPermittedSubclasses()).map(Class::getSimpleName))
-                .containsExactlyInAnyOrder("Move", "Wait", "Descend", "UseAbility");
+                .containsExactlyInAnyOrder("Move", "Wait", "Descend", "UseAbility", "UseItem");
     }
 }
