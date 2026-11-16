@@ -23,7 +23,7 @@ subprojects {
         systemProperty 'file.encoding', 'UTF-8'
         testLogging {
             events 'failed', 'skipped'
-            exceptionFormat 'full'
+            exceptionFormat = 'full'
         }
     }
 }
