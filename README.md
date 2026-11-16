@@ -23,10 +23,11 @@ Roguelite с процедурной генерацией подземелий и
 ```
 
 Тесты логики: `./gradlew :core-logic:test` (отчёт JaCoCo: `core-logic/build/reports/jacoco`).
+Мутационное тестирование: `./gradlew :core-logic:pitest` (около 6,5 минут, отчёт: `core-logic/build/reports/pitest`).
 
 ## Состояние
 
-Этап 0 завершён: `./gradlew build` зелёный (2204 теста), игра запускается, цепочка «меню → хаб → данж → итоги → наследник → хаб» проверена вручную, CI зелёный на Ubuntu и Windows (PR #1). Следующий этап — 1 (свойства генератора и baseline метрик).
+Этап 1 завершён: `./gradlew build` зелёный (2210 тестов), добавлены property-тесты jqwik (5 × 1000 попыток) и PIT. Baseline: строки 92,95%, ветви 84,74%, mutation score 80–81%, PIT 6 мин 25 с (`docs/metrics.md`). Следующий этап — 2 (движок забега).
 
 ## Лицензии ассетов
 Шрифт DejaVu Sans — см. `assets/fonts/LICENSE-DejaVu.txt`. Тайлсет `tiles.png` — плейсхолдер, созданный для проекта.
