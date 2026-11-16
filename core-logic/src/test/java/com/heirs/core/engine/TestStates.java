@@ -46,6 +46,21 @@ final class TestStates {
         return new Hero(HEIR, position);
     }
 
+    static Hero hero(Point position, int maxHp, int hp, int atk, int def) {
+        return new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, position, maxHp, hp, atk, def, 1, 0, 0);
+    }
+
+    static TurnProcessor processor() {
+        return new TurnProcessor((state, depth) -> {
+            throw new AssertionError("unexpected descend to depth " + depth);
+        });
+    }
+
+    static TurnProcessor processor(FloorTransition transition) {
+        return new TurnProcessor(transition);
+    }
+
     static RunState state() {
         return state(level(100), warrior(START), List.of(), List.of());
     }
