@@ -81,6 +81,11 @@ class HubWorldTest {
         assertThat(hub.portalTargetAt(new Point(1, 3))).contains("dungeon");
         assertThat(hub.portalTargetAt(new Point(1, 2))).isEmpty();
         assertThat(hub.portalTarget()).isEmpty();
+
+        assertThat(hub.move(Direction.SOUTH)).isTrue();
+        assertThat(hub.move(Direction.SOUTH)).isTrue();
+        assertThat(hub.heroPosition()).isEqualTo(new Point(1, 3));
+        assertThat(hub.portalTarget()).contains("dungeon");
     }
 
     @Test
