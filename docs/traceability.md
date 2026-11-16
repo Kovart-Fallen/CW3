@@ -37,6 +37,13 @@
 | FR-HRS-06 | MetaProgressTest.bestDepth_keepsMaximum_andGenerationAdvances; GameSessionTest.finishRun_* (recordDepth) | Авто; показ Хранителем — этап 8 |
 | FR-MET-01, FR-MET-02 | MetaProgressTest.purchase_*, costs_growLinearlyWithLevel | Авто, есть в каркасе |
 | FR-MET-03 | GameSessionTest.purchasedUpgrades_applyToNextHeroThroughSession, purchasedUpgrades_surviveHeirCycle_andApplyToNextHero | Авто: сценарий |
+| FR-SAV-01 | JsonSaveRepositoryTest.roundTrip_restoresAllFields, savedJson_hasSpecifiedVersionAndClassField | Авто: @TempDir |
+| FR-SAV-02 | JsonSaveRepositoryTest (запись); точки автосохранения — `GameContext.save`, `purchase` и экраны (game) | Авто: репозиторий; точки — ручная проверка |
+| FR-SAV-03 | JsonSaveRepositoryTest.failedWrite_doesNotDamagePreviousSave, backup_copiesCurrentSaveAndKeepsItOnDisk | Авто: атомарная запись/бэкап |
+| FR-SAV-04 | JsonSaveRepositoryTest.emptyFile_isQuarantinedAndReported, brokenJson_isQuarantined, unknownVersion_isRejected, negativeGold_isRejected, upgradeAboveMaximum_isRejected, missingRequiredField_isRejected, foreignAbility_isRejected, quarantine_doesNotOverwriteEarlierCorruptFile | Авто: @TempDir + фиксированное время |
+| FR-SAV-05 | JsonSaveRepositoryTest (путь передаётся в конструктор); каталог `<user.home>/.heirs-of-the-depths` — `GameContext` | Авто: параметр пути; каталог — game |
+| FR-MENU-02 | MainMenuScreen: `hasContinue`/disabled пункт; `GameContext.loadSaveAtStartup` | Ручная проверка UI (логика загрузки — FR-SAV-01/04) |
+| FR-MENU-03 | JsonSaveRepositoryTest.backup_*; MainMenuScreen подтверждение; `GameContext.newGame` | Авто: backup; UI — ручная проверка |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
 | NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, CombatTest.roll_consumesVarianceThenCrit_inThatOrder | Авто, есть в каркасе и на этапах 2–3 |
-| Остальные FR | — | Появятся на этапах 5–10 |
+| Остальные FR | — | Появятся на этапах 8–10 |
