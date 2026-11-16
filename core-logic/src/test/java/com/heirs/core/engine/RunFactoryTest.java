@@ -10,8 +10,11 @@ import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
 import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import com.heirs.core.meta.MetaProgress;
+import com.heirs.core.meta.UpgradeType;
 import com.heirs.core.rng.GameRandom;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -135,8 +138,26 @@ class RunFactoryTest {
     }
 
     @Test
-    void startRun_rejectsNullHeir() {
+    void startRun_withMeta_appliesUpgradesToHero() {
+        MetaProgress meta = new MetaProgress(7L);
+        meta.depositRunGold(10_000, BalanceConfig.defaults());
+        meta.purchase(UpgradeType.ATK);
+        meta.purchase(UpgradeType.HP);
+
+        RunState state = factory.startRun(7L, heir, meta);
+
+        assertThat(state.hero().maxHp()).isEqualTo(35);
+        assertThat(state.hero().hp()).isEqualTo(35);
+        assertThat(state.hero().atk()).isEqualTo(6);
+        assertThat(state.hero().def()).isEqualTo(2);
+        assertThat(Invariants.violations(state)).isEmpty();
+    }
+
+    @Test
+    void startRun_rejectsNullHeirOrMeta() {
         assertThatThrownBy(() -> factory.startRun(1L, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> factory.startRun(1L, heir, null))
                 .isInstanceOf(NullPointerException.class);
     }
 }

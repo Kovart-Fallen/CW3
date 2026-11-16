@@ -7,6 +7,7 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.rng.GameRandom;
 import java.util.List;
 import java.util.Objects;
@@ -43,12 +44,21 @@ public final class RunFactory implements FloorTransition {
         return GameRandom.derive(runSeed, "floor", depth).state();
     }
 
-    /** Создаёт новый забег на глубине 1 с героем в стартовой клетке. */
+    /** Создаёт новый забег на глубине 1 без мета-улучшений. */
     public RunState startRun(long runSeed, Heir heir) {
+        return startRun(runSeed, heir, new MetaProgress(runSeed));
+    }
+
+    /**
+     * Создаёт новый забег на глубине 1 с героем в стартовой клетке. Улучшения мета-прогресса
+     * добавляются к характеристикам класса (ТЗ, раздел 6.5).
+     */
+    public RunState startRun(long runSeed, Heir heir, MetaProgress meta) {
         Objects.requireNonNull(heir, "heir");
+        Objects.requireNonNull(meta, "meta");
         int depth = 1;
         DungeonLevel level = generateFloor(runSeed, depth);
-        Hero hero = new Hero(heir, level.start());
+        Hero hero = Hero.fromMeta(heir, level.start(), meta);
         RunState state = new RunState(
                 level,
                 hero,

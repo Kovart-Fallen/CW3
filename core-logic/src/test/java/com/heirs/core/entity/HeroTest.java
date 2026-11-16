@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import com.heirs.core.meta.MetaProgress;
+import com.heirs.core.meta.UpgradeType;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -43,6 +46,70 @@ class HeroTest {
         assertThat(hero.xp()).isZero();
         assertThat(hero.abilityCooldown()).isZero();
         assertThat(hero.isAlive()).isTrue();
+    }
+
+    @Test
+    void fromMeta_addsPurchasedUpgradesToClassBase() {
+        MetaProgress meta = new MetaProgress(1L);
+        meta.depositRunGold(10_000, BalanceConfig.defaults());
+        meta.purchase(UpgradeType.ATK);
+        meta.purchase(UpgradeType.ATK);
+        meta.purchase(UpgradeType.DEF);
+        meta.purchase(UpgradeType.HP);
+        meta.purchase(UpgradeType.HP);
+        meta.purchase(UpgradeType.HP);
+
+        Hero hero = Hero.fromMeta(
+                new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(2, 3), meta);
+
+        assertThat(hero.position()).isEqualTo(new Point(2, 3));
+        assertThat(hero.maxHp()).isEqualTo(45);
+        assertThat(hero.hp()).isEqualTo(45);
+        assertThat(hero.atk()).isEqualTo(7);
+        assertThat(hero.def()).isEqualTo(3);
+        assertThat(hero.level()).isEqualTo(1);
+        assertThat(hero.xp()).isZero();
+    }
+
+    @Test
+    void fromMeta_withoutUpgrades_equalsBaseHero() {
+        Hero base = new Hero(new Heir("Эрик", HeroClass.ARCHER, Ability.DASH), new Point(1, 1));
+        Hero upgraded = Hero.fromMeta(
+                new Heir("Эрик", HeroClass.ARCHER, Ability.DASH),
+                new Point(1, 1),
+                new MetaProgress(1L));
+
+        assertThat(upgraded.maxHp()).isEqualTo(base.maxHp());
+        assertThat(upgraded.atk()).isEqualTo(base.atk());
+        assertThat(upgraded.def()).isEqualTo(base.def());
+        assertThat(upgraded.level()).isEqualTo(base.level());
+    }
+
+    @Test
+    void fromMeta_andGainXp_combineMetaAndRunLevelBonuses() {
+        MetaProgress meta = new MetaProgress(1L);
+        meta.depositRunGold(10_000, BalanceConfig.defaults());
+        meta.purchase(UpgradeType.ATK);
+        meta.purchase(UpgradeType.HP);
+
+        Hero hero = Hero.fromMeta(
+                new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1), meta);
+        hero.gainXp(10);
+
+        assertThat(hero.maxHp()).isEqualTo(40);
+        assertThat(hero.hp()).isEqualTo(40);
+        assertThat(hero.atk()).isEqualTo(7);
+        assertThat(hero.def()).isEqualTo(3);
+    }
+
+    @Test
+    void fromMeta_rejectsNullHeirOrMeta() {
+        assertThatThrownBy(() -> Hero.fromMeta(
+                        null, new Point(1, 1), new MetaProgress(1L)))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Hero.fromMeta(
+                        new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1), null))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test

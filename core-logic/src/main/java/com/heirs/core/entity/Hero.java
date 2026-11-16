@@ -4,6 +4,8 @@ import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import com.heirs.core.meta.MetaProgress;
+import com.heirs.core.meta.UpgradeType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -45,6 +47,33 @@ public final class Hero {
                 heir.heroClass().baseHp(),
                 heir.heroClass().baseAtk(),
                 heir.heroClass().baseDef(),
+                1,
+                0,
+                0);
+    }
+
+    /**
+     * Создаёт героя с характеристиками класса и купленными улучшениями мета-прогресса
+     * (ТЗ, раздел 6.5). Бонусы уровней забега начисляются позже через {@link #gainXp(int)}.
+     */
+    public static Hero fromMeta(Heir heir, Point position, MetaProgress meta) {
+        Objects.requireNonNull(heir, "heir");
+        Objects.requireNonNull(meta, "meta");
+        int maxHp = heir.heroClass().baseHp()
+                + meta.level(UpgradeType.HP) * UpgradeType.HP.effectPerLevel();
+        int atk = heir.heroClass().baseAtk()
+                + meta.level(UpgradeType.ATK) * UpgradeType.ATK.effectPerLevel();
+        int def = heir.heroClass().baseDef()
+                + meta.level(UpgradeType.DEF) * UpgradeType.DEF.effectPerLevel();
+        return new Hero(
+                heir.name(),
+                heir.heroClass(),
+                heir.ability(),
+                position,
+                maxHp,
+                maxHp,
+                atk,
+                def,
                 1,
                 0,
                 0);
