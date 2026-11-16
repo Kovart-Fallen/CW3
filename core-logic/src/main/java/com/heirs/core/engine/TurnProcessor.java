@@ -26,6 +26,10 @@ import java.util.Optional;
  * (раздел 6.4): RAT преследует в радиусе агро, SKELETON патрулирует вне радиуса, GOBLIN
  * убегает при HP ниже 30% и преследует иначе. Шаг делается по A*, занятые клетки и стены
  * недоступны; за ход враг либо перемещается, либо атакует.
+ *
+ * <p>Способности (раздел 6.3) применяются командой {@link Command.UseAbility}: DASH и SHIELD
+ * реализованы на этом шаге, остальные — в следующих коммитах этапа. Успешное применение
+ * запускает перезарядку и не уменьшает её в тот же ход; недопустимое — не тратит ход.
  */
 public final class TurnProcessor {
 
@@ -69,10 +73,8 @@ public final class TurnProcessor {
         } else if (command instanceof Command.Descend) {
             consumed = applyDescend(state, events);
             descended = consumed;
-        } else if (command instanceof Command.UseAbility) {
-            // Способности реализуются на этапе 5; пока команда допустима синтаксически,
-            // но не исполняется и ход не тратит.
-            consumed = false;
+        } else if (command instanceof Command.UseAbility useAbility) {
+            consumed = applyAbility(state, useAbility.direction(), events);
         } else {
             throw new IllegalStateException("unknown command: " + command);
         }
@@ -88,6 +90,7 @@ public final class TurnProcessor {
         if (!(command instanceof Command.UseAbility)) {
             state.hero().tickCooldown();
         }
+        state.hero().tickShield();
         return new TurnResult(events, true);
     }
 
@@ -107,7 +110,11 @@ public final class TurnProcessor {
         Point from = hero.position();
         hero.moveTo(target);
         events.add(new GameEvent.Moved(hero.id(), from, target));
+        pickUpGold(state, target, events);
+        return true;
+    }
 
+    private static void pickUpGold(RunState state, Point target, List<GameEvent> events) {
         Optional<GoldPile> gold = state.goldAt(target);
         if (gold.isPresent()) {
             GoldPile pile = gold.get();
@@ -115,6 +122,48 @@ public final class TurnProcessor {
             state.addGold(pile.amount());
             events.add(new GameEvent.GoldPicked(pile.position(), pile.amount()));
         }
+    }
+
+    private boolean applyAbility(RunState state, Direction direction, List<GameEvent> events) {
+        Hero hero = state.hero();
+        if (hero.abilityCooldown() > 0) {
+            return false;
+        }
+        boolean used = switch (hero.ability()) {
+            case DASH -> dash(state, direction, events);
+            case SHIELD -> activateShield(hero, events);
+            case ARROW_VOLLEY, FIREBALL, HEAL -> false;
+        };
+        if (used) {
+            hero.startCooldown();
+            events.add(0, new GameEvent.AbilityUsed(hero.id(), hero.ability()));
+        }
+        return used;
+    }
+
+    /** Рывок до 3 клеток по свободным клеткам; стена или враг останавливают движение. */
+    private static boolean dash(RunState state, Direction direction, List<GameEvent> events) {
+        Hero hero = state.hero();
+        Point current = hero.position();
+        int steps = 0;
+        for (int i = 0; i < 3; i++) {
+            Point next = direction.apply(current);
+            if (!state.grid().isWalkable(next) || state.enemyAt(next).isPresent()) {
+                break;
+            }
+            hero.moveTo(next);
+            events.add(new GameEvent.Moved(hero.id(), current, next));
+            pickUpGold(state, next, events);
+            current = next;
+            steps++;
+        }
+        return steps > 0;
+    }
+
+    private static boolean activateShield(Hero hero, List<GameEvent> events) {
+        hero.activateShield();
+        events.add(new GameEvent.ShieldActivated(
+                hero.id(), Hero.SHIELD_ABSORPTION, Hero.SHIELD_TURNS));
         return true;
     }
 
@@ -185,9 +234,14 @@ public final class TurnProcessor {
     private void attackHero(RunState state, Enemy enemy, List<GameEvent> events) {
         Hero hero = state.hero();
         DamageRoll roll = Combat.roll(enemy.atk(), hero.def(), state.random(), balance);
+        int absorbed = hero.absorbWithShield(roll.damage());
+        int damage = roll.damage() - absorbed;
         events.add(new GameEvent.Attacked(enemy.id(), hero.id()));
-        hero.damage(roll.damage());
-        events.add(new GameEvent.Damaged(hero.id(), roll.damage(), hero.hp()));
+        if (absorbed > 0) {
+            events.add(new GameEvent.ShieldAbsorbed(hero.id(), absorbed));
+        }
+        hero.damage(damage);
+        events.add(new GameEvent.Damaged(hero.id(), damage, hero.hp()));
         if (!hero.isAlive()) {
             events.add(new GameEvent.Died(hero.id()));
             events.add(new GameEvent.PlayerDied());
