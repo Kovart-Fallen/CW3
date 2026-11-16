@@ -132,7 +132,9 @@ public final class TurnProcessor {
         boolean used = switch (hero.ability()) {
             case DASH -> dash(state, direction, events);
             case SHIELD -> activateShield(hero, events);
-            case ARROW_VOLLEY, FIREBALL, HEAL -> false;
+            case ARROW_VOLLEY -> arrowVolley(state, direction, events);
+            case FIREBALL -> fireball(state, direction, events);
+            case HEAL -> false;
         };
         if (used) {
             hero.startCooldown();
@@ -167,12 +169,90 @@ public final class TurnProcessor {
         return true;
     }
 
+    /** Залп бьёт первого врага на линии до 5 клеток; стена закрывает линию. */
+    private boolean arrowVolley(
+            RunState state, Direction direction, List<GameEvent> events) {
+        Hero hero = state.hero();
+        Enemy target = null;
+        Point point = hero.position();
+        for (int step = 0; step < 5; step++) {
+            point = direction.apply(point);
+            if (!state.grid().isWalkable(point)) {
+                break;
+            }
+            Optional<Enemy> enemy = state.enemyAt(point);
+            if (enemy.isPresent()) {
+                target = enemy.get();
+                break;
+            }
+        }
+        if (target == null) {
+            return false;
+        }
+        int attack = hero.atk() * 3 / 2;
+        DamageRoll roll = Combat.roll(attack, target.def(), state.random(), balance);
+        hitEnemy(state, hero, target, roll.damage(), events);
+        return true;
+    }
+
+    /**
+     * Огненный шар летит до 5 клеток и взрывается на первом враге или последней клетке.
+     * Цель получает удвоенный ATK, соседи — обычный (ТЗ, 6.3).
+     */
+    private boolean fireball(RunState state, Direction direction, List<GameEvent> events) {
+        Hero hero = state.hero();
+        Point center = null;
+        Enemy direct = null;
+        Point point = hero.position();
+        for (int step = 0; step < 5; step++) {
+            Point next = direction.apply(point);
+            if (!state.grid().isWalkable(next)) {
+                break;
+            }
+            point = next;
+            center = point;
+            Optional<Enemy> enemy = state.enemyAt(point);
+            if (enemy.isPresent()) {
+                direct = enemy.get();
+                break;
+            }
+        }
+        if (center == null) {
+            return false;
+        }
+
+        List<Enemy> affected = new ArrayList<>();
+        if (direct != null) {
+            affected.add(direct);
+        }
+        for (Point neighbour : center.neighbors4()) {
+            Optional<Enemy> enemy = state.enemyAt(neighbour);
+            if (enemy.isPresent() && enemy.get() != direct) {
+                affected.add(enemy.get());
+            }
+        }
+        affected.sort(Comparator.comparingInt(Enemy::id));
+        int normalAttack = hero.atk();
+        for (Enemy enemy : affected) {
+            int attack = enemy == direct ? normalAttack * 2 : normalAttack;
+            DamageRoll roll = Combat.roll(attack, enemy.def(), state.random(), balance);
+            hitEnemy(state, hero, enemy, roll.damage(), events);
+        }
+        return true;
+    }
+
     private void attackEnemy(
             RunState state, Hero hero, Enemy enemy, List<GameEvent> events) {
         DamageRoll roll = Combat.roll(hero.atk(), enemy.def(), state.random(), balance);
+        hitEnemy(state, hero, enemy, roll.damage(), events);
+    }
+
+    /** Применяет уже рассчитанный урон, события и опыт за убийство. */
+    private static void hitEnemy(
+            RunState state, Hero hero, Enemy enemy, int damage, List<GameEvent> events) {
         events.add(new GameEvent.Attacked(hero.id(), enemy.id()));
-        enemy.damage(roll.damage());
-        events.add(new GameEvent.Damaged(enemy.id(), roll.damage(), enemy.hp()));
+        enemy.damage(damage);
+        events.add(new GameEvent.Damaged(enemy.id(), damage, enemy.hp()));
         if (!enemy.isAlive()) {
             state.removeEnemy(enemy);
             events.add(new GameEvent.Died(enemy.id()));

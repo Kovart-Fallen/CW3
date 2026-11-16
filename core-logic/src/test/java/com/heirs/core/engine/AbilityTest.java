@@ -159,6 +159,135 @@ class AbilityTest {
     }
 
     @Test
+    void arrowVolley_hitsFirstEnemyOnLine_withOneAndHalfAttack() {
+        Hero hero = hero(Ability.ARROW_VOLLEY, HeroClass.ARCHER, new Point(2, 2), 22, 6, 1);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(4, 2));
+        Enemy behind = new Enemy(2, EnemyType.RAT, new Point(6, 2));
+        RunState state = state(hero, List.of(rat, behind), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.EAST));
+
+        assertThat(result.turnConsumed()).isTrue();
+        assertThat(result.events().get(0)).isEqualTo(new GameEvent.AbilityUsed(0, Ability.ARROW_VOLLEY));
+        assertThat(result.events()).contains(
+                new GameEvent.Attacked(0, 1),
+                new GameEvent.Damaged(1, 9, 0),
+                new GameEvent.Died(1));
+        assertThat(state.enemies()).containsExactly(behind);
+        assertThat(behind.hp()).isEqualTo(behind.maxHp());
+        assertThat(hero.abilityCooldown()).isEqualTo(Ability.ARROW_VOLLEY.cooldown());
+    }
+
+    @Test
+    void arrowVolley_reachesTargetAtFiveCells_butNotSix() {
+        Hero hero = hero(Ability.ARROW_VOLLEY, HeroClass.ARCHER, new Point(2, 2), 22, 6, 1);
+        Enemy atFive = new Enemy(1, EnemyType.RAT, new Point(7, 2));
+        RunState hit = state(hero, List.of(atFive), List.of());
+        TurnResult hitResult = TestStates.processor().apply(
+                hit, new Command.UseAbility(Direction.EAST));
+
+        Hero otherHero = hero(Ability.ARROW_VOLLEY, HeroClass.ARCHER, new Point(2, 2), 22, 6, 1);
+        Enemy atSix = new Enemy(1, EnemyType.RAT, new Point(8, 2));
+        RunState miss = state(otherHero, List.of(atSix), List.of());
+        TurnResult missResult = TestStates.processor().apply(
+                miss, new Command.UseAbility(Direction.EAST));
+
+        assertThat(hitResult.turnConsumed()).isTrue();
+        assertThat(hit.enemies()).isEmpty();
+        assertThat(missResult.turnConsumed()).isFalse();
+        assertThat(missResult.events()).isEmpty();
+        assertThat(miss.enemies()).containsExactly(atSix);
+        assertThat(otherHero.abilityCooldown()).isZero();
+    }
+
+    @Test
+    void arrowVolley_isBlockedByWall_andNeedsTarget() {
+        Hero hero = hero(Ability.ARROW_VOLLEY, HeroClass.ARCHER, new Point(2, 2), 22, 6, 1);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(4, 2));
+        RunState state = state(hero, List.of(rat), List.of());
+        state.grid().set(3, 2, Tile.WALL);
+
+        TurnResult blocked = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.EAST));
+        TurnResult empty = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(blocked.turnConsumed()).isFalse();
+        assertThat(empty.turnConsumed()).isFalse();
+        assertThat(rat.hp()).isEqualTo(rat.maxHp());
+        assertThat(hero.abilityCooldown()).isZero();
+        assertThat(state.turn()).isZero();
+    }
+
+    @Test
+    void fireball_hitsTargetWithDoubleAttack_andAdjacentEnemiesWithNormalAttack() {
+        Hero hero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        Enemy above = new Enemy(1, EnemyType.RAT, new Point(5, 1), 100, 100, 3, 0);
+        Enemy below = new Enemy(2, EnemyType.RAT, new Point(5, 3), 100, 100, 3, 0);
+        Enemy centre = new Enemy(3, EnemyType.RAT, new Point(5, 2), 100, 100, 3, 0);
+        Enemy right = new Enemy(4, EnemyType.RAT, new Point(6, 2), 100, 100, 3, 0);
+        Enemy outside = new Enemy(5, EnemyType.RAT, new Point(6, 4), 100, 100, 3, 0);
+        RunState state = state(hero, List.of(above, below, centre, right, outside), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.EAST));
+
+        assertThat(result.turnConsumed()).isTrue();
+        assertThat(above.hp()).isEqualTo(93);
+        assertThat(below.hp()).isEqualTo(93);
+        assertThat(centre.hp()).isEqualTo(86);
+        assertThat(right.hp()).isEqualTo(93);
+        assertThat(outside.hp()).isEqualTo(100);
+        assertThat(hero.abilityCooldown()).isEqualTo(Ability.FIREBALL.cooldown());
+    }
+
+    @Test
+    void fireball_explodesAtLastCellBeforeWall_andStillDamagesNeighbours() {
+        Hero hero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        Enemy aboveEnd = new Enemy(1, EnemyType.RAT, new Point(5, 1), 100, 100, 3, 0);
+        Enemy belowEnd = new Enemy(2, EnemyType.RAT, new Point(5, 3), 100, 100, 3, 0);
+        Enemy behindWall = new Enemy(3, EnemyType.RAT, new Point(7, 2), 100, 100, 3, 0);
+        RunState state = state(hero, List.of(aboveEnd, belowEnd, behindWall), List.of());
+        state.grid().set(6, 2, Tile.WALL);
+
+        TestStates.processor().apply(state, new Command.UseAbility(Direction.EAST));
+
+        assertThat(aboveEnd.hp()).isEqualTo(93);
+        assertThat(belowEnd.hp()).isEqualTo(93);
+        assertThat(behindWall.hp()).isEqualTo(100);
+    }
+
+    @Test
+    void fireball_withWallAdjacent_isInvalid() {
+        Hero hero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        RunState state = state(hero, List.of(), List.of());
+        state.grid().set(3, 2, Tile.WALL);
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.EAST));
+
+        assertThat(result.turnConsumed()).isFalse();
+        assertThat(result.events()).isEmpty();
+        assertThat(state.turn()).isZero();
+        assertThat(hero.abilityCooldown()).isZero();
+    }
+
+    @Test
+    void fireball_intoEmptyArea_isValid_andConsumesTurn() {
+        Hero hero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        RunState state = state(hero, List.of(), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.EAST));
+
+        assertThat(result.turnConsumed()).isTrue();
+        assertThat(result.events()).containsExactly(
+                new GameEvent.AbilityUsed(0, Ability.FIREBALL));
+        assertThat(hero.abilityCooldown()).isEqualTo(Ability.FIREBALL.cooldown());
+    }
+
+    @Test
     void shield_absorbsExactlyTenAcrossSeveralHits() {
         Hero hero = hero(Ability.SHIELD, HeroClass.WARRIOR, new Point(2, 2), 30, 5, 2);
         hero.activateShield();
