@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.engine.GameEvent;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.Ability;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -49,5 +50,18 @@ class EventLogTest {
                 "Щит поглотил 4",
                 "Лечение +6 (HP 16)",
                 "Герой погиб");
+    }
+
+    @Test
+    void formatsItemEvents() {
+        EventLog log = new EventLog();
+
+        log.accept(List.of(
+                new GameEvent.ItemPicked(new Point(3, 3), ItemType.HEALING_POTION),
+                new GameEvent.ItemUsed(0, ItemType.HEALING_POTION, 15, 29)));
+
+        assertThat(log.lines()).containsExactly(
+                "Подобрано: Зелье лечения",
+                "Зелье лечения: +15 HP (HP 29)");
     }
 }

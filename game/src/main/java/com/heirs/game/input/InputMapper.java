@@ -39,6 +39,11 @@ public final class InputMapper {
         if (abilityMode) {
             return Optional.empty();
         }
+        for (int i = 0; i < 6; i++) {
+            if (input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
+                return Optional.of(new Command.UseItem(i));
+            }
+        }
         if (input.isKeyJustPressed(Input.Keys.PERIOD)) {
             return Optional.of(new Command.Wait());
         }

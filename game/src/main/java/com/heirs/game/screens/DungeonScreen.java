@@ -49,6 +49,7 @@ public final class DungeonScreen extends BaseScreen {
     private final TextureRegion skeletonSprite;
     private final TextureRegion goblinSprite;
     private final TextureRegion goldSprite;
+    private final TextureRegion potionSprite;
 
     private boolean paused;
     private int pauseSelection;
@@ -67,6 +68,7 @@ public final class DungeonScreen extends BaseScreen {
         skeletonSprite = region(actors, 2);
         goblinSprite = region(actors, 3);
         goldSprite = region(actors, 4);
+        potionSprite = region(actors, 6);
     }
 
     private static Texture texture(String path) {
@@ -162,6 +164,7 @@ public final class DungeonScreen extends BaseScreen {
         for (GoldPile gold : run.goldPiles()) {
             draw(goldSprite, gold.position(), Color.WHITE);
         }
+        run.floorItems().forEach(item -> draw(potionSprite, item.position(), Color.WHITE));
         for (Enemy enemy : run.enemies()) {
             TextureRegion sprite = switch (enemy.type()) {
                 case RAT -> ratSprite;
@@ -199,6 +202,7 @@ public final class DungeonScreen extends BaseScreen {
             ctx.font.draw(ctx.batch,
                     "Способность: " + Labels.ability(hero.ability())
                             + "   Перезарядка: " + hero.abilityCooldown()
+                            + "   Инвентарь: " + inventoryLine(run)
                             + (input.isAbilityMode() ? "   [выберите направление]" : ""),
                     12, height - 56);
 
@@ -209,9 +213,24 @@ public final class DungeonScreen extends BaseScreen {
             }
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
-                    "Стрелки/WASD — ход, Space+стрелка — способность, . — ждать, Enter — спуск, Esc — пауза",
+                    "Стрелки/WASD — ход, Space+стрелка — способность, 1–6 — предмет, . — ждать, Enter — спуск, Esc — пауза",
                     12, 26, width - 24, Align.left, true);
         });
+    }
+
+    private static String inventoryLine(RunState run) {
+        var items = run.inventory();
+        if (items.isEmpty()) {
+            return "0/" + com.heirs.core.item.Inventory.CAPACITY;
+        }
+        StringBuilder text = new StringBuilder(items.size() + "/" + com.heirs.core.item.Inventory.CAPACITY + " [");
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                text.append(", ");
+            }
+            text.append(i + 1).append(' ').append(Labels.item(items.get(i)));
+        }
+        return text.append(']').toString();
     }
 
     private void drawPause() {

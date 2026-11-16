@@ -1,5 +1,6 @@
 package com.heirs.game.ui;
 
+import com.heirs.core.item.ItemType;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.HeroClass;
 
@@ -24,6 +25,12 @@ public final class Labels {
             case ARROW_VOLLEY -> "Залп стрел";
             case FIREBALL -> "Огненный шар";
             case HEAL -> "Исцеление";
+        };
+    }
+
+    public static String item(ItemType item) {
+        return switch (item) {
+            case HEALING_POTION -> "Зелье лечения";
         };
     }
 }

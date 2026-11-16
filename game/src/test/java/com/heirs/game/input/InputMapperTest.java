@@ -81,6 +81,19 @@ class InputMapperTest {
     }
 
     @Test
+    void digitsOneToSix_mapToInventorySlots() {
+        assertThat(new InputMapper().poll(input(Input.Keys.NUM_1)))
+                .contains(new Command.UseItem(0));
+        assertThat(new InputMapper().poll(input(Input.Keys.NUM_6)))
+                .contains(new Command.UseItem(5));
+
+        InputMapper mapper = new InputMapper();
+        mapper.poll(input(Input.Keys.SPACE));
+        assertThat(mapper.poll(input(Input.Keys.NUM_1))).isEmpty();
+        assertThat(mapper.isAbilityMode()).isTrue();
+    }
+
+    @Test
     void unknownOrEmptyInput_givesNoCommand() {
         assertThat(new InputMapper().poll(input())).isEmpty();
         assertThat(new InputMapper().poll(input(Input.Keys.X))).isEmpty();
