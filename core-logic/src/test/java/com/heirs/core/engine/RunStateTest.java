@@ -9,6 +9,8 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.item.FloorItem;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.rng.GameRandom;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +40,52 @@ class RunStateTest {
         assertThat(state.isFinished()).isFalse();
         assertThat(state.enemies()).containsExactly(enemy);
         assertThat(state.goldPiles()).containsExactly(gold);
+    }
+
+    @Test
+    void fovStartsAtHero_andIsClearedOnNewFloor() {
+        RunState state = TestStates.state();
+        assertThat(state.fov().isVisible(state.hero().position())).isTrue();
+        assertThat(state.fov().isExplored(new Point(2, 1))).isTrue();
+        Point old = state.hero().position();
+
+        DungeonLevel next = TestStates.level(2, new Point(8, 6), new Point(7, 5));
+        state.replaceFloor(next, 2, new com.heirs.core.rng.GameRandom(8), List.of(), List.of());
+
+        assertThat(state.fov().isExplored(old)).isFalse();
+        assertThat(state.fov().isVisible(new Point(8, 6))).isTrue();
+    }
+
+    @Test
+    void startsWithEmptyInventoryAndFloorItems_andExposesThem() {
+        RunState state = TestStates.state();
+        FloorItem item = new FloorItem(new Point(4, 4), ItemType.HEALING_POTION);
+
+        state.addFloorItems(List.of(item));
+        state.inventory().add(ItemType.HEALING_POTION);
+
+        assertThat(state.floorItems()).containsExactly(item);
+        assertThat(state.itemAt(new Point(4, 4))).contains(item);
+        assertThat(state.itemAt(new Point(1, 4))).isEmpty();
+        assertThat(state.inventory().items()).containsExactly(ItemType.HEALING_POTION);
+        assertThatThrownBy(() -> state.floorItems().clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+
+        state.removeFloorItem(item);
+        assertThat(state.floorItems()).isEmpty();
+    }
+
+    @Test
+    void replaceFloorClearsFloorItems_butKeepsInventory() {
+        RunState state = TestStates.state();
+        state.addFloorItems(List.of(new FloorItem(new Point(3, 3), ItemType.HEALING_POTION)));
+        state.inventory().add(ItemType.HEALING_POTION);
+        DungeonLevel next = TestStates.level(2, new Point(2, 2), new Point(7, 5));
+
+        state.replaceFloor(next, 2, new com.heirs.core.rng.GameRandom(8), List.of(), List.of());
+
+        assertThat(state.floorItems()).isEmpty();
+        assertThat(state.inventory().items()).containsExactly(ItemType.HEALING_POTION);
     }
 
     @Test

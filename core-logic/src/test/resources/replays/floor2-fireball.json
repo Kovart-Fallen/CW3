@@ -5,5 +5,5 @@
   "depth": 2,
   "heir": { "name": "Сора", "class": "MAGE", "ability": "FIREBALL" },
   "commands": ["MOVE:N", "WAIT"],
-  "expectedHash": "c81dd2c95df62d25"
+  "expectedHash": "ddb1bcee0028fbfb"
 }

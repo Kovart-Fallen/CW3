@@ -62,6 +62,13 @@ public final class EventLog {
         if (event instanceof GameEvent.Healed healed) {
             return "Лечение +" + healed.amount() + " (HP " + healed.remainingHp() + ")";
         }
+        if (event instanceof GameEvent.ItemPicked picked) {
+            return "Подобрано: " + Labels.item(picked.item());
+        }
+        if (event instanceof GameEvent.ItemUsed used) {
+            return Labels.item(used.item()) + ": +" + used.healed()
+                    + " HP (HP " + used.remainingHp() + ")";
+        }
         return null;
     }
 

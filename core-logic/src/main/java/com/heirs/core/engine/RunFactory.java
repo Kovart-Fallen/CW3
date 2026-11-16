@@ -5,9 +5,11 @@ import com.heirs.core.dungeon.DungeonLevel;
 import com.heirs.core.dungeon.DungeonParams;
 import com.heirs.core.dungeon.EnemySpawner;
 import com.heirs.core.dungeon.GoldPlacer;
+import com.heirs.core.dungeon.ItemPlacer;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.item.FloorItem;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.rng.GameRandom;
@@ -75,6 +77,7 @@ public final class RunFactory implements FloorTransition {
                 0,
                 0,
                 false);
+        state.addFloorItems(population.items());
         Invariants.check(state);
         return state;
     }
@@ -100,7 +103,8 @@ public final class RunFactory implements FloorTransition {
                 newDepth,
                 turnRandom(state.runSeed(), newDepth),
                 population.enemies(),
-                population.gold());
+                population.gold(),
+                population.items());
         Invariants.check(state);
     }
 
@@ -112,13 +116,14 @@ public final class RunFactory implements FloorTransition {
         GameRandom random = GameRandom.derive(level.seed(), "spawn", depth);
         List<Enemy> enemies = EnemySpawner.spawn(level, depth, random);
         List<GoldPile> gold = GoldPlacer.place(level, depth, random, enemies);
-        return new Population(enemies, gold);
+        List<FloorItem> items = ItemPlacer.place(level, depth, random, enemies, gold);
+        return new Population(enemies, gold, items);
     }
 
     private static GameRandom turnRandom(long runSeed, int depth) {
         return GameRandom.derive(runSeed, "turn", depth);
     }
 
-    private record Population(List<Enemy> enemies, List<GoldPile> gold) {
+    private record Population(List<Enemy> enemies, List<GoldPile> gold, List<FloorItem> items) {
     }
 }

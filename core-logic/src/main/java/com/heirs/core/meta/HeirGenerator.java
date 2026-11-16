@@ -19,6 +19,12 @@ public final class HeirGenerator {
     private record Combo(HeroClass heroClass, Ability ability) {
     }
 
+    private static final List<HeirTrait> TRAITS = List.of(
+            HeirTrait.NONE,
+            HeirTrait.MYOPIA,
+            HeirTrait.NIGHT_VISION,
+            HeirTrait.GREED);
+
     /** Сколько всего существует различных пар (класс, способность). */
     public static int totalCombinations() {
         int n = 0;
@@ -44,13 +50,16 @@ public final class HeirGenerator {
             }
         }
         List<String> names = new ArrayList<>(NAMES);
+        List<HeirTrait> traits = new ArrayList<>(TRAITS);
         shuffle(combos, rnd);
         shuffle(names, rnd);
+        shuffle(traits, rnd);
 
         List<Heir> result = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Combo combo = combos.get(i);
-            result.add(new Heir(names.get(i), combo.heroClass(), combo.ability()));
+            result.add(new Heir(
+                    names.get(i), combo.heroClass(), combo.ability(), traits.get(i % traits.size())));
         }
         return result;
     }

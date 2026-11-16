@@ -5,5 +5,5 @@
   "depth": 3,
   "heir": { "name": "Бранн", "class": "WARRIOR", "ability": "SHIELD" },
   "commands": ["ABILITY:N", "WAIT", "WAIT"],
-  "expectedHash": "5dbc2f53083b133a"
+  "expectedHash": "939ad368af919ddf"
 }

@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.annotations.SerializedName;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeirTrait;
 import com.heirs.core.meta.HeroClass;
 import java.io.IOException;
 import java.io.InputStream;
@@ -77,13 +78,15 @@ public final class ReplayLoader {
         }
         HeroClass heroClass;
         Ability ability;
+        HeirTrait trait;
         try {
             heroClass = HeroClass.valueOf(dto.heir.heroClass);
             ability = Ability.valueOf(dto.heir.ability);
+            trait = dto.heir.trait == null ? HeirTrait.NONE : HeirTrait.valueOf(dto.heir.trait);
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("invalid heir class or ability", e);
+            throw new IllegalArgumentException("invalid heir class, ability or trait", e);
         }
-        Heir heir = new Heir(dto.heir.name, heroClass, ability);
+        Heir heir = new Heir(dto.heir.name, heroClass, ability, trait);
         List<String> commands = new ArrayList<>();
         for (String command : dto.commands) {
             if (command == null) {
@@ -116,5 +119,6 @@ public final class ReplayLoader {
         @SerializedName("class")
         String heroClass;
         String ability;
+        String trait;
     }
 }

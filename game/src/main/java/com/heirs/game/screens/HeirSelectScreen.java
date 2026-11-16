@@ -42,7 +42,8 @@ public final class HeirSelectScreen extends BaseScreen {
             for (int i = 0; i < offer.size(); i++) {
                 Heir heir = offer.get(i);
                 String line = (i + 1) + ". " + heir.name() + " — " + Labels.heroClass(heir.heroClass())
-                        + ", " + Labels.ability(heir.ability());
+                        + ", " + Labels.ability(heir.ability())
+                        + ", черта: " + Labels.trait(heir.trait());
                 ctx.font.draw(ctx.batch, line, 0, h * 0.6f - i * 36f, w, Align.center, false);
             }
         });

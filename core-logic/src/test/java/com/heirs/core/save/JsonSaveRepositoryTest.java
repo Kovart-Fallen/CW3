@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeirTrait;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.meta.UpgradeType;
@@ -23,7 +24,8 @@ import org.junit.jupiter.api.io.TempDir;
 class JsonSaveRepositoryTest {
 
     private static final long FIXED_TIME = 1_234L;
-    private static final Heir HEIR = new Heir("Мирена", HeroClass.MAGE, Ability.FIREBALL);
+    private static final Heir HEIR =
+            new Heir("Мирена", HeroClass.MAGE, Ability.FIREBALL, HeirTrait.MYOPIA);
 
     @TempDir
     Path dir;
@@ -237,6 +239,7 @@ class JsonSaveRepositoryTest {
         assertThat(json).contains("\"formatVersion\": 1");
         assertThat(json).contains("\"class\": \"MAGE\"");
         assertThat(json).contains("\"ability\": \"FIREBALL\"");
+        assertThat(json).contains("\"trait\": \"MYOPIA\"");
         assertThat(json).contains("\"upgrades\"");
         assertThat(json).contains("\"flags\"");
     }

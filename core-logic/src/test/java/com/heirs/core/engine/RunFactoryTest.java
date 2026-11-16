@@ -54,6 +54,10 @@ class RunFactoryTest {
                 .isLessThanOrEqualTo(EnemyType.threatBudget(1));
         assertThat(state.goldPiles()).hasSizeBetween(2, 4);
         assertThat(state.goldPiles()).allMatch(pile -> pile.amount() == 5);
+        assertThat(state.floorItems()).hasSizeBetween(0, 2);
+        assertThat(state.floorItems()).allMatch(item ->
+                item.item() == com.heirs.core.item.ItemType.HEALING_POTION);
+        assertThat(state.inventory().isEmpty()).isTrue();
         assertThat(state.gold()).isZero();
         assertThat(state.turn()).isZero();
         assertThat(state.isFinished()).isFalse();
@@ -126,6 +130,7 @@ class RunFactoryTest {
                 .isLessThanOrEqualTo(EnemyType.threatBudget(2));
         assertThat(state.goldPiles()).hasSizeBetween(2, 4);
         assertThat(state.goldPiles()).allMatch(pile -> pile.amount() == 10);
+        assertThat(state.floorItems()).hasSizeBetween(0, 2);
         assertThat(state.gold()).isEqualTo(40);
         assertThat(state.turn()).isEqualTo(17L);
         assertThat(Invariants.violations(state)).isEmpty();

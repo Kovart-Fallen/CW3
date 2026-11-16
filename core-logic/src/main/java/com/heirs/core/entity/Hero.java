@@ -3,6 +3,7 @@ package com.heirs.core.entity;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeirTrait;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.meta.UpgradeType;
@@ -32,6 +33,7 @@ public final class Hero {
     private final String name;
     private final HeroClass heroClass;
     private final Ability ability;
+    private final HeirTrait trait;
 
     private Point position;
     private int hp;
@@ -57,7 +59,8 @@ public final class Hero {
                 heir.heroClass().baseDef(),
                 1,
                 0,
-                0);
+                0,
+                heir.trait());
     }
 
     /**
@@ -84,7 +87,8 @@ public final class Hero {
                 def,
                 1,
                 0,
-                0);
+                0,
+                heir.trait());
     }
 
     /**
@@ -103,9 +107,39 @@ public final class Hero {
             int level,
             int xp,
             int abilityCooldown) {
+        this(
+                name,
+                heroClass,
+                ability,
+                position,
+                maxHp,
+                hp,
+                atk,
+                def,
+                level,
+                xp,
+                abilityCooldown,
+                HeirTrait.NONE);
+    }
+
+    /** Полный конструктор с чертой наследника. */
+    public Hero(
+            String name,
+            HeroClass heroClass,
+            Ability ability,
+            Point position,
+            int maxHp,
+            int hp,
+            int atk,
+            int def,
+            int level,
+            int xp,
+            int abilityCooldown,
+            HeirTrait trait) {
         this.name = Objects.requireNonNull(name, "name");
         this.heroClass = Objects.requireNonNull(heroClass, "heroClass");
         this.ability = Objects.requireNonNull(ability, "ability");
+        this.trait = Objects.requireNonNull(trait, "trait");
         this.position = Objects.requireNonNull(position, "position");
         if (!heroClass.allowedAbilities().contains(ability)) {
             throw new IllegalArgumentException(ability + " is not allowed for " + heroClass);
@@ -152,6 +186,10 @@ public final class Hero {
 
     public Ability ability() {
         return ability;
+    }
+
+    public HeirTrait trait() {
+        return trait;
     }
 
     public Point position() {

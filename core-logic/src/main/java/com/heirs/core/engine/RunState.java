@@ -7,6 +7,10 @@ import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.fov.FovState;
+import com.heirs.core.item.FloorItem;
+import com.heirs.core.item.Inventory;
+import com.heirs.core.item.ItemType;
 import com.heirs.core.rng.GameRandom;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -30,6 +34,9 @@ public final class RunState {
     private final long runSeed;
     private final List<Enemy> enemies;
     private final List<GoldPile> goldPiles;
+    private final List<FloorItem> floorItems = new ArrayList<>();
+    private final Inventory inventory = new Inventory();
+    private final FovState fov = new FovState();
 
     private DungeonLevel level;
     private Hero hero;
@@ -63,6 +70,7 @@ public final class RunState {
         this.gold = gold;
         this.kills = kills;
         this.finished = finished;
+        updateFov();
     }
 
     public long runSeed() {
@@ -98,6 +106,30 @@ public final class RunState {
     /** Неизменяемый вид списка кучек золота. */
     public List<GoldPile> goldPiles() {
         return Collections.unmodifiableList(goldPiles);
+    }
+
+    /** Предметы на текущем этаже. */
+    public List<FloorItem> floorItems() {
+        return Collections.unmodifiableList(floorItems);
+    }
+
+    public Inventory inventory() {
+        return inventory;
+    }
+
+    /** Туман войны текущего этажа (видимые и когда-либо исследованные клетки). */
+    public FovState fov() {
+        return fov;
+    }
+
+    /** Пересчитать обзор по позиции героя и его черте. */
+    void updateFov() {
+        fov.update(grid(), hero.position(), hero.trait().visionRadius(8));
+    }
+
+    public Optional<FloorItem> itemAt(Point position) {
+        Objects.requireNonNull(position, "position");
+        return floorItems.stream().filter(item -> item.position().equals(position)).findFirst();
     }
 
     public GameRandom random() {
@@ -147,6 +179,14 @@ public final class RunState {
         goldPiles.remove(pile);
     }
 
+    void addFloorItems(List<FloorItem> items) {
+        floorItems.addAll(Objects.requireNonNull(items, "items"));
+    }
+
+    void removeFloorItem(FloorItem item) {
+        floorItems.remove(item);
+    }
+
     void addGold(int amount) {
         gold += amount;
     }
@@ -173,6 +213,16 @@ public final class RunState {
             GameRandom newRandom,
             List<Enemy> newEnemies,
             List<GoldPile> newGoldPiles) {
+        replaceFloor(newLevel, newDepth, newRandom, newEnemies, newGoldPiles, List.of());
+    }
+
+    void replaceFloor(
+            DungeonLevel newLevel,
+            int newDepth,
+            GameRandom newRandom,
+            List<Enemy> newEnemies,
+            List<GoldPile> newGoldPiles,
+            List<FloorItem> newFloorItems) {
         this.level = Objects.requireNonNull(newLevel, "newLevel");
         this.depth = newDepth;
         this.random = Objects.requireNonNull(newRandom, "newRandom");
@@ -180,7 +230,11 @@ public final class RunState {
         this.enemies.addAll(Objects.requireNonNull(newEnemies, "newEnemies"));
         this.goldPiles.clear();
         this.goldPiles.addAll(Objects.requireNonNull(newGoldPiles, "newGoldPiles"));
+        this.floorItems.clear();
+        this.floorItems.addAll(Objects.requireNonNull(newFloorItems, "newFloorItems"));
         hero.moveTo(newLevel.start());
+        fov.reset();
+        updateFov();
     }
 
     /**
@@ -234,6 +288,7 @@ public final class RunState {
         append(sb, "hero.name", hero.name());
         append(sb, "hero.class", hero.heroClass().name());
         append(sb, "hero.ability", hero.ability().name());
+        append(sb, "hero.trait", hero.trait().name());
         append(sb, "hero.x", hero.position().x());
         append(sb, "hero.y", hero.position().y());
         append(sb, "hero.hp", hero.hp());
@@ -273,6 +328,21 @@ public final class RunState {
             append(sb, "gold.x", pile.position().x());
             append(sb, "gold.y", pile.position().y());
             append(sb, "gold.amount", pile.amount());
+        }
+
+        append(sb, "itemCount", floorItems.size());
+        for (FloorItem item : floorItems.stream()
+                .sorted(Comparator.comparingInt((FloorItem i) -> i.position().y())
+                        .thenComparingInt(i -> i.position().x())
+                        .thenComparing(i -> i.item().name()))
+                .toList()) {
+            append(sb, "item.x", item.position().x());
+            append(sb, "item.y", item.position().y());
+            append(sb, "item.type", item.item().name());
+        }
+        append(sb, "inventoryCount", inventory.size());
+        for (ItemType item : inventory.items()) {
+            append(sb, "inventory.item", item.name());
         }
         return sb.toString();
     }
