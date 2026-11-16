@@ -49,6 +49,16 @@ class GameSessionTest {
     }
 
     @Test
+    void exposesMetaAndBalance() {
+        MetaProgress meta = meta(1L);
+        BalanceConfig balance = BalanceConfig.defaults();
+        GameSession session = new GameSession(meta, balance);
+
+        assertThat(session.meta()).isSameAs(meta);
+        assertThat(session.balance()).isSameAs(balance);
+    }
+
+    @Test
     void startsInMainMenu_andRunRequiresHub() {
         GameSession session = session(meta(1L));
 
@@ -139,6 +149,24 @@ class GameSessionTest {
     }
 
     @Test
+    void finishRun_inheritsOnlyNewGold_whenTreasuryAlreadyHasGold() {
+        RunState run = TestStates.state();
+        run.addGold(40);
+        MetaProgress meta = meta(6L);
+        meta.depositRunGold(100, BalanceConfig.defaults());
+        GameSession session = session(meta, run);
+        session.transition(GamePhase.HUB);
+        session.startRun();
+
+        RunSummary summary = session.finishRun();
+
+        assertThat(summary.gold()).isEqualTo(40);
+        assertThat(summary.inheritedGold()).isEqualTo(40);
+        assertThat(summary.treasury()).isEqualTo(140);
+        assertThat(meta.gold()).isEqualTo(140);
+    }
+
+    @Test
     void finishRun_appliesInheritanceRateWithFloor() {
         RunState run = TestStates.state();
         run.addGold(5);
@@ -173,8 +201,10 @@ class GameSessionTest {
         session.transition(GamePhase.HUB);
         session.startRun();
 
-        session.turn(new Command.Wait());
+        TurnResult deathTurn = session.turn(new Command.Wait());
 
+        assertThat(deathTurn.turnConsumed()).isTrue();
+        assertThat(deathTurn.events()).anyMatch(GameEvent.PlayerDied.class::isInstance);
         assertThat(hero.isAlive()).isFalse();
         assertThat(session.phase()).isEqualTo(GamePhase.RUN_SUMMARY);
         assertThat(session.lastSummary()).get().extracting(RunSummary::gold).isEqualTo(12);
@@ -184,8 +214,11 @@ class GameSessionTest {
                 .isInstanceOf(IllegalStateException.class);
         List<Heir> offers = session.openHeirSelection();
         assertThat(offers).hasSize(3);
+        assertThat(session.heirOffers()).isEqualTo(offers);
         assertThat(session.phase()).isEqualTo(GamePhase.HEIR_SELECT);
         assertThatThrownBy(() -> session.chooseHeir(99))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> session.chooseHeir(-1))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(session.phase()).isEqualTo(GamePhase.HEIR_SELECT);
         assertThatThrownBy(() -> session.transition(GamePhase.HUB))
