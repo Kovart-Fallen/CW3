@@ -1,0 +1,198 @@
+package com.heirs.core.entity;
+
+import com.heirs.core.dungeon.Point;
+import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeroClass;
+import java.util.Objects;
+
+/**
+ * Герой текущего забега. Характеристики складываются из класса, улучшений мета-прогресса
+ * и бонусов уровней (ТЗ, раздел 6.5). На этапе 2 создаётся из {@link Heir} с базовыми
+ * характеристиками класса.
+ *
+ * <p>Идентификатор героя всегда {@value #ID}; идентификаторы врагов начинаются с 1,
+ * поэтому порядок ходов врагов по возрастанию id отделяет их от героя.
+ */
+public final class Hero {
+
+    /** Фиксированный идентификатор героя в состоянии забега. */
+    public static final int ID = 0;
+
+    private final String name;
+    private final HeroClass heroClass;
+    private final Ability ability;
+
+    private Point position;
+    private int hp;
+    private int maxHp;
+    private int atk;
+    private int def;
+    private int level;
+    private int xp;
+    private int abilityCooldown;
+
+    /** Создаёт героя с базовыми характеристиками класса (ТЗ, раздел 6.2). */
+    public Hero(Heir heir, Point position) {
+        this(
+                heir.name(),
+                heir.heroClass(),
+                heir.ability(),
+                position,
+                heir.heroClass().baseHp(),
+                heir.heroClass().baseHp(),
+                heir.heroClass().baseAtk(),
+                heir.heroClass().baseDef(),
+                1,
+                0,
+                0);
+    }
+
+    /**
+     * Создаёт героя с полным набором характеристик. Используется при восстановлении состояния
+     * и при применении улучшений; значения проверяются на допустимость.
+     */
+    public Hero(
+            String name,
+            HeroClass heroClass,
+            Ability ability,
+            Point position,
+            int maxHp,
+            int hp,
+            int atk,
+            int def,
+            int level,
+            int xp,
+            int abilityCooldown) {
+        this.name = Objects.requireNonNull(name, "name");
+        this.heroClass = Objects.requireNonNull(heroClass, "heroClass");
+        this.ability = Objects.requireNonNull(ability, "ability");
+        this.position = Objects.requireNonNull(position, "position");
+        if (!heroClass.allowedAbilities().contains(ability)) {
+            throw new IllegalArgumentException(ability + " is not allowed for " + heroClass);
+        }
+        if (maxHp < 1) {
+            throw new IllegalArgumentException("maxHp must be >= 1: " + maxHp);
+        }
+        if (hp < 0 || hp > maxHp) {
+            throw new IllegalArgumentException("hp must be in [0, maxHp]: " + hp + " / " + maxHp);
+        }
+        if (atk < 0 || def < 0) {
+            throw new IllegalArgumentException("atk and def must be >= 0");
+        }
+        if (level < 1) {
+            throw new IllegalArgumentException("level must be >= 1: " + level);
+        }
+        if (xp < 0) {
+            throw new IllegalArgumentException("xp must be >= 0: " + xp);
+        }
+        if (abilityCooldown < 0 || abilityCooldown > ability.cooldown()) {
+            throw new IllegalArgumentException(
+                    "abilityCooldown must be in [0, " + ability.cooldown() + "]: " + abilityCooldown);
+        }
+        this.maxHp = maxHp;
+        this.hp = hp;
+        this.atk = atk;
+        this.def = def;
+        this.level = level;
+        this.xp = xp;
+        this.abilityCooldown = abilityCooldown;
+    }
+
+    public int id() {
+        return ID;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public HeroClass heroClass() {
+        return heroClass;
+    }
+
+    public Ability ability() {
+        return ability;
+    }
+
+    public Point position() {
+        return position;
+    }
+
+    public void moveTo(Point position) {
+        this.position = Objects.requireNonNull(position, "position");
+    }
+
+    public int hp() {
+        return hp;
+    }
+
+    public int maxHp() {
+        return maxHp;
+    }
+
+    public int atk() {
+        return atk;
+    }
+
+    public int def() {
+        return def;
+    }
+
+    public int level() {
+        return level;
+    }
+
+    public int xp() {
+        return xp;
+    }
+
+    public int abilityCooldown() {
+        return abilityCooldown;
+    }
+
+    public boolean isAlive() {
+        return hp > 0;
+    }
+
+    /** Наносит урон; HP не опускается ниже 0 (ТЗ, раздел 6.1). */
+    public void damage(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("damage must be >= 0: " + amount);
+        }
+        hp = Math.max(0, hp - amount);
+    }
+
+    /** Восстанавливает HP; значение не поднимается выше максимума (ТЗ, раздел 6.1). */
+    public void heal(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("heal must be >= 0: " + amount);
+        }
+        hp = Math.min(maxHp, hp + amount);
+    }
+
+    /** Запускает перезарядку способности: счётчик становится равным N (ТЗ, раздел 6.3). */
+    public void startCooldown() {
+        abilityCooldown = ability.cooldown();
+    }
+
+    /** Уменьшает перезарядку на 1 в конце хода игрока; ниже нуля не опускается. */
+    public void tickCooldown() {
+        if (abilityCooldown > 0) {
+            abilityCooldown--;
+        }
+    }
+
+    /** Сколько опыта нужно для перехода с уровня {@code level} на следующий (ТЗ, 6.6). */
+    public static int xpToNext(int level) {
+        if (level < 1) {
+            throw new IllegalArgumentException("level must be >= 1: " + level);
+        }
+        return 10 * level;
+    }
+
+    /** Порог следующего уровня для текущего уровня героя. */
+    public int xpToNext() {
+        return xpToNext(level);
+    }
+}
