@@ -28,6 +28,7 @@ public final class HeirSelectScreen extends BaseScreen {
         for (int i = 0; i < offer.size(); i++) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
                 ctx.session.chooseHeir(i);
+                ctx.save();
                 game.goTo(GamePhase.HUB);
                 return;
             }

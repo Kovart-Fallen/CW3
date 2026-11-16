@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Граничные значения для казны, наследования золота и покупок (ТЗ: FR-HRS-02, FR-MET-02). */
@@ -51,6 +53,53 @@ class MetaProgressTest {
         assertThrows(IllegalArgumentException.class, () -> new BalanceConfig(-0.01, 3));
         assertThrows(IllegalArgumentException.class, () -> new BalanceConfig(1.01, 3));
         assertThrows(IllegalArgumentException.class, () -> new BalanceConfig(Double.NaN, 3));
+    }
+
+    @Test
+    void restore_roundTripsAllFields_andDefaultsMissingUpgradesToZero() {
+        Heir heir = new Heir("Мирена", HeroClass.MAGE, Ability.FIREBALL);
+
+        MetaProgress restored = MetaProgress.restore(
+                99L,
+                500,
+                7,
+                12,
+                heir,
+                Map.of(UpgradeType.ATK, 3, UpgradeType.HEIR_SLOTS, 1),
+                Set.of("met_keeper"));
+
+        assertEquals(99L, restored.masterSeed());
+        assertEquals(500, restored.gold());
+        assertEquals(7, restored.generation());
+        assertEquals(12, restored.bestDepth());
+        assertEquals(heir, restored.heir());
+        assertEquals(3, restored.level(UpgradeType.ATK));
+        assertEquals(0, restored.level(UpgradeType.DEF));
+        assertEquals(0, restored.level(UpgradeType.HP));
+        assertEquals(1, restored.level(UpgradeType.HEIR_SLOTS));
+        assertEquals(Set.of("met_keeper"), restored.flags());
+    }
+
+    @Test
+    void restore_rejectsInvalidValues() {
+        Heir heir = new Heir("Мирена", HeroClass.MAGE, Ability.FIREBALL);
+
+        assertThrows(IllegalArgumentException.class, () -> MetaProgress.restore(
+                1L, -1, 1, 0, heir, Map.of(), Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> MetaProgress.restore(
+                1L, 0, 0, 0, heir, Map.of(), Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> MetaProgress.restore(
+                1L, 0, 1, -1, heir, Map.of(), Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> MetaProgress.restore(
+                1L, 0, 1, 0, heir, Map.of(UpgradeType.ATK, 6), Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> MetaProgress.restore(
+                1L, 0, 1, 0, heir, Map.of(UpgradeType.ATK, -1), Set.of()));
+        assertThrows(NullPointerException.class, () -> MetaProgress.restore(
+                1L, 0, 1, 0, null, Map.of(), Set.of()));
+        assertThrows(NullPointerException.class, () -> MetaProgress.restore(
+                1L, 0, 1, 0, heir, null, Set.of()));
+        assertThrows(NullPointerException.class, () -> MetaProgress.restore(
+                1L, 0, 1, 0, heir, Map.of(), null));
     }
 
     @Test

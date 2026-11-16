@@ -12,11 +12,17 @@ import java.util.Optional;
  *       сообщением (UI предлагает начать новую игру);</li>
  *   <li>{@link #save(MetaProgress)} пишет атомарно: во временный файл, затем перемещение.</li>
  * </ul>
- * Реализация (на Gson) — этап 7 плана. Каталог сохранений передаётся в конструктор реализации.
+ * Реализация — {@link JsonSaveRepository}; каталог сохранений передаётся в её конструктор.
  */
 public interface SaveRepository {
 
     Optional<MetaProgress> load();
 
     void save(MetaProgress progress);
+
+    /** Есть ли на диске основной файл сохранения (валидность проверяется при загрузке). */
+    boolean exists();
+
+    /** Сохраняет текущий основной файл как {@code meta.json.bak}; если файла нет — ничего. */
+    void backup();
 }

@@ -55,7 +55,8 @@ public final class HubScreen extends BaseScreen {
     @Override
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.goTo(GamePhase.MAIN_MENU);                  // TODO: автосохранение (этап 7)
+            ctx.save();
+            game.goTo(GamePhase.MAIN_MENU);
             return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {  // временно: вместо входа в портал
