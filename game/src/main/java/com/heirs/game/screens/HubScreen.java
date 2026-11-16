@@ -200,7 +200,8 @@ public final class HubScreen extends BaseScreen {
         drawUi(() -> {
             ctx.font.setColor(Color.WHITE);
             String who = heir == null ? "—" : heir.name() + " (" + Labels.heroClass(heir.heroClass())
-                    + ", " + Labels.ability(heir.ability()) + ")";
+                    + ", " + Labels.ability(heir.ability())
+                    + ", " + Labels.trait(heir.trait()) + ")";
             ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 10);
             ctx.font.draw(ctx.batch, "Поколение: " + meta.generation() + "   Казна: " + meta.gold()
                     + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 34);
