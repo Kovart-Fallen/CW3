@@ -95,6 +95,7 @@ public final class TurnProcessor {
             state.hero().tickCooldown();
         }
         state.hero().tickShield();
+        state.updateFov();
         return new TurnResult(events, true);
     }
 

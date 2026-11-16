@@ -23,6 +23,12 @@ public final class FovState {
         explored.addAll(visible);
     }
 
+    /** Забыть карту при переходе на новый этаж. */
+    public void reset() {
+        explored.clear();
+        visible = Set.of();
+    }
+
     public Set<Point> visible() {
         return Collections.unmodifiableSet(visible);
     }

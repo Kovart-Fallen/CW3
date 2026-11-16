@@ -65,6 +65,17 @@ class FieldOfViewTest {
     }
 
     @Test
+    void fovStateReset_forgetsPreviousFloor() {
+        FovState state = new FovState();
+        state.update(openGrid(10), new Point(2, 2), 2);
+
+        state.reset();
+
+        assertThat(state.visible()).isEmpty();
+        assertThat(state.explored()).isEmpty();
+    }
+
+    @Test
     void radiusZero_containsOnlyOrigin() {
         Grid grid = openGrid(5);
 

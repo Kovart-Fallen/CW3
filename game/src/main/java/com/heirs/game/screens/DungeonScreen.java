@@ -34,6 +34,7 @@ public final class DungeonScreen extends BaseScreen {
     private static final int TILE = 16;
     private static final int VIEW_TILES_W = 64;
     private static final int VIEW_TILES_H = 40;
+    private static final Color EXPLORED_TINT = new Color(0.30f, 0.30f, 0.36f, 1f);
 
     private final RunState run;
     private final InputMapper input = new InputMapper();
@@ -153,19 +154,33 @@ public final class DungeonScreen extends BaseScreen {
         ctx.batch.begin();
         for (int y = 0; y < grid.height(); y++) {
             for (int x = 0; x < grid.width(); x++) {
+                Point point = new Point(x, y);
+                boolean visible = run.fov().isVisible(point);
+                if (!visible && !run.fov().isExplored(point)) {
+                    continue;
+                }
                 TextureRegion tile = switch (grid.get(x, y)) {
                     case WALL -> wall;
                     case FLOOR -> floor;
                     case STAIRS_DOWN -> stairs;
                 };
+                ctx.batch.setColor(visible ? Color.WHITE : EXPLORED_TINT);
                 ctx.batch.draw(tile, x * TILE, (grid.height() - 1 - y) * TILE, TILE, TILE);
             }
         }
+        ctx.batch.setColor(Color.WHITE);
         for (GoldPile gold : run.goldPiles()) {
-            draw(goldSprite, gold.position(), Color.WHITE);
+            if (run.fov().isVisible(gold.position())) {
+                draw(goldSprite, gold.position(), Color.WHITE);
+            }
         }
-        run.floorItems().forEach(item -> draw(potionSprite, item.position(), Color.WHITE));
+        run.floorItems().stream()
+                .filter(item -> run.fov().isVisible(item.position()))
+                .forEach(item -> draw(potionSprite, item.position(), Color.WHITE));
         for (Enemy enemy : run.enemies()) {
+            if (!run.fov().isVisible(enemy.position())) {
+                continue;
+            }
             TextureRegion sprite = switch (enemy.type()) {
                 case RAT -> ratSprite;
                 case SKELETON -> skeletonSprite;

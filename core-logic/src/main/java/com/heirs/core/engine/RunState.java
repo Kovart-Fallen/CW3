@@ -7,6 +7,7 @@ import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.fov.FovState;
 import com.heirs.core.item.FloorItem;
 import com.heirs.core.item.Inventory;
 import com.heirs.core.item.ItemType;
@@ -35,6 +36,7 @@ public final class RunState {
     private final List<GoldPile> goldPiles;
     private final List<FloorItem> floorItems = new ArrayList<>();
     private final Inventory inventory = new Inventory();
+    private final FovState fov = new FovState();
 
     private DungeonLevel level;
     private Hero hero;
@@ -68,6 +70,7 @@ public final class RunState {
         this.gold = gold;
         this.kills = kills;
         this.finished = finished;
+        updateFov();
     }
 
     public long runSeed() {
@@ -112,6 +115,16 @@ public final class RunState {
 
     public Inventory inventory() {
         return inventory;
+    }
+
+    /** Туман войны текущего этажа (видимые и когда-либо исследованные клетки). */
+    public FovState fov() {
+        return fov;
+    }
+
+    /** Пересчитать обзор по позиции героя и его черте. */
+    void updateFov() {
+        fov.update(grid(), hero.position(), hero.trait().visionRadius(8));
     }
 
     public Optional<FloorItem> itemAt(Point position) {
@@ -220,6 +233,8 @@ public final class RunState {
         this.floorItems.clear();
         this.floorItems.addAll(Objects.requireNonNull(newFloorItems, "newFloorItems"));
         hero.moveTo(newLevel.start());
+        fov.reset();
+        updateFov();
     }
 
     /**

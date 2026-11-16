@@ -43,6 +43,20 @@ class RunStateTest {
     }
 
     @Test
+    void fovStartsAtHero_andIsClearedOnNewFloor() {
+        RunState state = TestStates.state();
+        assertThat(state.fov().isVisible(state.hero().position())).isTrue();
+        assertThat(state.fov().isExplored(new Point(2, 1))).isTrue();
+        Point old = state.hero().position();
+
+        DungeonLevel next = TestStates.level(2, new Point(8, 6), new Point(7, 5));
+        state.replaceFloor(next, 2, new com.heirs.core.rng.GameRandom(8), List.of(), List.of());
+
+        assertThat(state.fov().isExplored(old)).isFalse();
+        assertThat(state.fov().isVisible(new Point(8, 6))).isTrue();
+    }
+
+    @Test
     void startsWithEmptyInventoryAndFloorItems_andExposesThem() {
         RunState state = TestStates.state();
         FloorItem item = new FloorItem(new Point(4, 4), ItemType.HEALING_POTION);
