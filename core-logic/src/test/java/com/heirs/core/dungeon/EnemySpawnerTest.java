@@ -58,6 +58,7 @@ class EnemySpawnerTest {
             assertThat(enemy.position()).isNotEqualTo(level.start());
             assertThat(enemy.position()).isNotEqualTo(level.stairs());
             assertThat(level.grid().isWalkable(enemy.position())).isTrue();
+            assertThat(level.rooms()).anyMatch(room -> room.contains(enemy.position()));
             assertThat(cells.add(enemy.position())).isTrue();
         }
     }
@@ -69,6 +70,8 @@ class EnemySpawnerTest {
         List<Enemy> enemies = EnemySpawner.spawn(level, 6, new GameRandom(4L));
 
         assertThat(enemies).noneMatch(enemy -> level.rooms().get(0).contains(enemy.position()));
+        assertThat(enemies).allMatch(enemy ->
+                level.rooms().stream().anyMatch(room -> room.contains(enemy.position())));
         Map<Room, Integer> perRoom = new HashMap<>();
         for (Enemy enemy : enemies) {
             for (Room room : level.rooms()) {

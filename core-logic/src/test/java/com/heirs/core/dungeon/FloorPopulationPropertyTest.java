@@ -43,6 +43,7 @@ class FloorPopulationPropertyTest {
             assertThat(enemy.position()).isNotEqualTo(level.stairs());
             assertThat(enemyCells.add(enemy.position())).isTrue();
             assertThat(level.rooms().get(0).contains(enemy.position())).isFalse();
+            assertThat(level.rooms()).anyMatch(room -> room.contains(enemy.position()));
             for (Room room : level.rooms()) {
                 if (room.contains(enemy.position())) {
                     perRoom.merge(room, 1, Integer::sum);
