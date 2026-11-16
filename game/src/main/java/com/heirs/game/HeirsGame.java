@@ -21,6 +21,7 @@ public class HeirsGame extends Game {
     @Override
     public void create() {
         ctx = new GameContext();
+        ctx.loadSaveAtStartup();
         setScreen(new MainMenuScreen(this));
     }
 

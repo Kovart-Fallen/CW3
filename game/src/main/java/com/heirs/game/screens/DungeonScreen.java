@@ -35,6 +35,7 @@ public final class DungeonScreen extends BaseScreen {
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.K) || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             ctx.session.finishRun();
+            ctx.save();
             game.goTo(GamePhase.RUN_SUMMARY);
             return;
         }
