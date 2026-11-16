@@ -22,6 +22,7 @@ Thumbs.db
 # Игровые данные и логи, создаваемые при запуске
 logs/
 *.log
+*.err
 meta.json
 meta.json.*
 
