@@ -287,6 +287,41 @@ class TurnProcessorTest {
     }
 
     @Test
+    void heroDies_whenHpReachesExactlyZero_andSurvivesAtOne() {
+        Hero atTwo = TestStates.hero(new Point(2, 2), 30, 2, 5, 2);
+        Enemy exact = new Enemy(1, EnemyType.RAT, new Point(3, 2), 6, 6, 4, 0);
+        RunState dies = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS),
+                atTwo,
+                List.of(exact),
+                List.of());
+
+        TurnResult deathResult = TestStates.processor().apply(dies, new Command.Wait());
+
+        assertThat(dies.hero().hp()).isZero();
+        assertThat(dies.isFinished()).isTrue();
+        assertThat(deathResult.events()).containsExactly(
+                new GameEvent.Attacked(1, 0),
+                new GameEvent.Damaged(0, 2, 0),
+                new GameEvent.Died(0),
+                new GameEvent.PlayerDied());
+
+        Hero atThree = TestStates.hero(new Point(2, 2), 30, 3, 5, 2);
+        Enemy almost = new Enemy(1, EnemyType.RAT, new Point(3, 2), 6, 6, 4, 0);
+        RunState survives = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS),
+                atThree,
+                List.of(almost),
+                List.of());
+
+        TurnResult surviveResult = TestStates.processor().apply(survives, new Command.Wait());
+
+        assertThat(survives.hero().hp()).isEqualTo(1);
+        assertThat(survives.isFinished()).isFalse();
+        assertThat(surviveResult.events()).noneMatch(GameEvent.PlayerDied.class::isInstance);
+    }
+
+    @Test
     void finishedRun_rejectsEveryCommandWithoutChangingState() {
         RunState state = TestStates.state(
                 TestStates.level(1), TestStates.warrior(TestStates.START), List.of(), List.of(),
