@@ -30,9 +30,13 @@
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest | Авто (логика карты); экран — этап 9 |
 | FR-DLG-05 | DialogueValidatorTest | Авто (структура); контентные тесты на assets — этап 8 |
-| FR-HRS-02 | MetaProgressTest.deposit_* | Авто, есть в каркасе |
-| FR-HRS-03 | HeirGeneratorTest | Авто, есть в каркасе |
+| FR-HRS-01 | RunSummaryTest; GameSessionTest.finishRun_depositsGoldOnce_andBuildsSummary, deathImmediatelyBuildsSummary_andHeirMustBeChosenBeforeHub | Авто: unit + сценарий цикла |
+| FR-HRS-02 | MetaProgressTest.deposit_*; GameSessionTest.finishRun_depositsGoldOnce_andBuildsSummary, finishRun_appliesInheritanceRateWithFloor | Авто: unit + границы ставки |
+| FR-HRS-03 | HeirGeneratorTest; GameSessionTest.heirOffers_areDeterministicForSeedAndGeneration_andGrowWithUpgrade, chosenHeirAndGeneration_areUsedByNextRun | Авто: 300 seed + сценарий |
+| FR-HRS-04 | GameSessionTest.deathImmediatelyBuildsSummary_andHeirMustBeChosenBeforeHub (нельзя пропустить/выбрать дважды), chosenHeirAndGeneration_areUsedByNextRun | Авто: сценарий |
+| FR-HRS-06 | MetaProgressTest.bestDepth_keepsMaximum_andGenerationAdvances; GameSessionTest.finishRun_* (recordDepth) | Авто; показ Хранителем — этап 8 |
 | FR-MET-01, FR-MET-02 | MetaProgressTest.purchase_*, costs_growLinearlyWithLevel | Авто, есть в каркасе |
+| FR-MET-03 | GameSessionTest.purchasedUpgrades_applyToNextHeroThroughSession, purchasedUpgrades_surviveHeirCycle_andApplyToNextHero | Авто: сценарий |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
 | NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, CombatTest.roll_consumesVarianceThenCrit_inThatOrder | Авто, есть в каркасе и на этапах 2–3 |
 | Остальные FR | — | Появятся на этапах 5–10 |
