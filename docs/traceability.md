@@ -14,6 +14,13 @@
 | FR-CMB-01 | CombatTest.damageFor_*, roll_consumesVarianceThenCrit_inThatOrder, roll_withZeroCritChance_neverCrits_andWithOne_alwaysCrits; TurnProcessorTest.playerAttack_withGuaranteedCrit_dealsDoubleDamage, playerAttack_withVariance_staysWithinPlusMinusOne, damage_hasMinimumOne_evenAgainstHighDefence; BalanceConfigTest | Авто: unit + границы |
 | FR-CMB-02 | HeroTest.damage_atExactHp_reachesZeroAndKills, damage_aboveHp_isClampedToZero; TurnProcessorTest.heroDies_whenHpReachesExactlyZero_andSurvivesAtOne, heroDeath_endsRun_andLaterEnemiesDoNotAct, attackThatKillsEnemy_emitsDied_removesEnemy_andSkipsItsTurn | Авто: unit |
 | FR-CMB-03 | HeroTest.gainXp_exactlyThreshold_levelsUp_andResetsXp, gainXp_oneBelowThreshold_doesNotLevel, gainXp_canRaiseSeveralLevelsAtOnce_withAllBonuses, gainXp_carriesExcessToNextLevel, gainXp_healsFiveButNeverAboveMaxHp; TurnProcessorTest.enemyDeath_awardsXp_andEmitsLevelUpAfterDied, enemyDeath_belowThreshold_awardsXpWithoutLevelUp; HeroTest.fromMeta_andGainXp_combineMetaAndRunLevelBonuses | Авто: unit + границы |
+| FR-AI-01 (RAT) | EnemyAiTest.ratMovesOneStepTowardHero_whenInsideAggro, ratStaysOutsideAggroRange, ratAggroRange_isInclusiveAtEightSteps_andExcludesNine; RunIntegrationTest | Авто: unit + интеграционный прогон |
+| FR-AI-02 (SKELETON) | EnemyAiTest.skeletonPatrolsRandomFreeNeighbour_whenHeroOutsideAggro, skeletonPatrol_isDeterministicForSameSeed, skeletonPursues_whenHeroInsideAggro | Авто: unit |
+| FR-AI-03 (GOBLIN) | EnemyAiTest.goblinBelowThirtyPercent_fleesToCellFarthestFromHero, goblinAtExactlyThirtyPercent_pursuesAndAttacks, goblinFleeTieBreaksInNeighbourOrder_upRightDownLeft | Авто: unit + граница 30% |
+| FR-AI-04 (A*) | PathfinderTest.findsShortestPath_andReturnsStepsWithoutStart, pathLengthEqualsBfsDistance_onGeneratedFloors (1000 seed), pathIsDeterministic, unreachablePoint_givesEmptyOptional | Авто: differential 1000 + unit |
+| FR-AI-05 | EnemyAiTest.enemyCannotStepOntoAnotherEnemy, enemyCannotStepOntoHero; FloorPopulationPropertyTest.populationObeysPlacementRules (1000) | Авто: unit + property |
+| FR-DNG-06 | EnemySpawnerTest (бюджет, типы, комнаты, старт/лестница, масштабирование), FloorPopulationPropertyTest.populationObeysPlacementRules, RunFactoryTest.everyPopulatedFloor_passesInvariants | Авто: unit + property 1000 + инварианты |
+| FR-DNG-07 | GoldPlacerTest (2–4 кучки, 5×глубина, комнаты, старт/лестница/враги), FloorPopulationPropertyTest.populationObeysPlacementRules | Авто: unit + property 1000 |
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest | Авто (логика карты); экран — этап 9 |
 | FR-DLG-05 | DialogueValidatorTest | Авто (структура); контентные тесты на assets — этап 8 |
@@ -22,4 +29,4 @@
 | FR-MET-01, FR-MET-02 | MetaProgressTest.purchase_*, costs_growLinearlyWithLevel | Авто, есть в каркасе |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
 | NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, CombatTest.roll_consumesVarianceThenCrit_inThatOrder | Авто, есть в каркасе и на этапах 2–3 |
-| Остальные FR | — | Появятся на этапах 3–10 |
+| Остальные FR | — | Появятся на этапах 5–10 |
