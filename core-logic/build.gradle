@@ -3,6 +3,7 @@
 plugins {
     id 'java-library'
     id 'jacoco'
+    id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 dependencies {
@@ -39,6 +40,18 @@ jacocoTestReport {
 // jacocoTestCoverageVerification { violationRules { rule { limit { counter = 'LINE'; minimum = 0.85 } } } }
 // check.dependsOn jacocoTestCoverageVerification
 
-// TODO (этап 1): подключить PIT (мутационное тестирование):
-// plugins { id 'info.solidsoft.pitest' version '<актуальная>' }
-// pitest { junit5PluginVersion = '<актуальная>'; targetClasses = ['com.heirs.core.*']; mutationThreshold = 70 }
+// Мутационное тестирование (этап 1): PIT по всем пакетам com.heirs.core.*.
+// Плагин 1.19.0 — последний стабильный; PIT и JUnit 5 plugin зафиксированы явно,
+// чтобы обновление плагина не меняло baseline. Запускается вручную: ./gradlew :core-logic:pitest
+pitest {
+    targetClasses = ['com.heirs.core.*']
+    targetTests = ['com.heirs.core.*']
+    junit5PluginVersion = '1.2.3'
+    pitestVersion = '1.22.1'
+    threads = 4
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    // Цель ТЗ (раздел 9.4): mutation score >= 70%. Baseline этапа 1 — 80–81%, порог не снижается.
+    mutationThreshold = 70
+}
+

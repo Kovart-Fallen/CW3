@@ -1,6 +1,6 @@
 name: Mutation testing
 
-# Запускается вручную. Задача `pitest` появится на этапе 1 плана (docs/PLAN.md).
+# Запускается вручную: PIT по всем пакетам com.heirs.core.* (этап 1 плана).
 on:
   workflow_dispatch:
 

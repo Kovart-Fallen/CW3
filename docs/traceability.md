@@ -4,9 +4,10 @@
 
 | Требование | Тесты | Состояние |
 |------------|-------|-----------|
-| FR-DNG-01, FR-DNG-02 | DungeonGeneratorTest.sameSeed_givesIdenticalLevel, differentSeeds_giveDifferentLevels | Авто, есть в каркасе |
-| FR-DNG-03 | DungeonGeneratorTest (комнаты, связность, старт/лестница, рамка) | Авто, есть в каркасе |
-| FR-DNG-05 | DungeonGeneratorTest.roomCountGrowsWithDepth_butIsCapped | Авто, есть в каркасе |
+| FR-DNG-01, FR-DNG-02 | DungeonGeneratorPropertyTest.sameSeedAndParams_giveIdenticalLevel, rooms_areSizedWithinLimitsAndStayInsideBorderWithoutOverlap; DungeonGeneratorTest.sameSeed_givesIdenticalLevel, differentSeeds_giveDifferentLevels | Авто: property 1000 + seed sweep |
+| FR-DNG-03 | DungeonGeneratorPropertyTest.everyWalkableTileIsReachable_andStairsIsSingleAndDistinctFromStart, outerBorder_isAlwaysWall; DungeonGeneratorTest.allWalkableTilesAreConnectedToStart, startAndStairsAreDistinctWalkableTiles_andStairsIsUnique, outerBorderIsAlwaysWall | Авто: property 1000 + seed sweep |
+| FR-DNG-04 | — | Этап 2 (движок забега, Descend) |
+| FR-DNG-05 | DungeonGeneratorPropertyTest.roomCount_isMinOfEightPlusDepthAndSixteen, rooms_areSizedWithinLimitsAndStayInsideBorderWithoutOverlap; DungeonGeneratorTest.roomCountGrowsWithDepth_butIsCapped | Авто: property 1000 + seed sweep |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest | Авто (логика карты); экран — этап 9 |
 | FR-DLG-05 | DialogueValidatorTest | Авто (структура); контентные тесты на assets — этап 8 |
 | FR-HRS-02 | MetaProgressTest.deposit_* | Авто, есть в каркасе |
