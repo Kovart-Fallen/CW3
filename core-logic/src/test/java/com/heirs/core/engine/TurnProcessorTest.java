@@ -8,6 +8,7 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.meta.BalanceConfig;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -100,6 +101,45 @@ class TurnProcessorTest {
                 new GameEvent.Died(1));
         assertThat(state.enemies()).isEmpty();
         assertThat(state.hero().hp()).isEqualTo(30);
+    }
+
+    @Test
+    void playerAttack_withGuaranteedCrit_dealsDoubleDamage() {
+        Hero hero = TestStates.hero(new Point(2, 2), 30, 30, 10, 2);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+        BalanceConfig alwaysCrit = new BalanceConfig(1.0, 3, 1.0, 2, 0);
+        TurnProcessor processor = TestStates.processor(
+                (s, depth) -> {
+                    throw new AssertionError("unexpected descend");
+                },
+                alwaysCrit);
+
+        TurnResult result = processor.apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events().get(1)).isEqualTo(new GameEvent.Damaged(1, 20, 80));
+        assertThat(result.events().get(3)).isEqualTo(new GameEvent.Damaged(0, 2, 28));
+    }
+
+    @Test
+    void playerAttack_withVariance_staysWithinPlusMinusOne() {
+        Hero hero = TestStates.hero(new Point(2, 2), 30, 30, 10, 2);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+        BalanceConfig noCritWithVariance = new BalanceConfig(1.0, 3, 0.0, 2, 1);
+
+        TurnResult result = TestStates.processor(
+                        (s, depth) -> {
+                            throw new AssertionError("unexpected descend");
+                        },
+                        noCritWithVariance)
+                .apply(state, new Command.Move(Direction.EAST));
+
+        GameEvent.Damaged enemyDamage = (GameEvent.Damaged) result.events().get(1);
+        assertThat(enemyDamage.amount()).isBetween(9, 11);
+        assertThat(enemyDamage.remainingHp()).isEqualTo(100 - enemyDamage.amount());
     }
 
     @Test
