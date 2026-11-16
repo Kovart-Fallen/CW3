@@ -49,8 +49,11 @@ class RunFactoryTest {
         assertThat(state.level().seed()).isEqualTo(state.floorSeed());
         assertThat(state.hero().position()).isEqualTo(state.level().start());
         assertThat(state.grid().isWalkable(state.hero().position())).isTrue();
-        assertThat(state.enemies()).isEmpty();
-        assertThat(state.goldPiles()).isEmpty();
+        assertThat(state.enemies()).isNotEmpty();
+        assertThat(state.enemies().stream().mapToInt(enemy -> enemy.type().threatCost()).sum())
+                .isLessThanOrEqualTo(EnemyType.threatBudget(1));
+        assertThat(state.goldPiles()).hasSizeBetween(2, 4);
+        assertThat(state.goldPiles()).allMatch(pile -> pile.amount() == 5);
         assertThat(state.gold()).isZero();
         assertThat(state.turn()).isZero();
         assertThat(state.isFinished()).isFalse();
@@ -101,7 +104,7 @@ class RunFactoryTest {
     }
 
     @Test
-    void enterFloor_clearsEntities_butKeepsRunGoldAndTurnCounter() {
+    void enterFloor_replacesEntities_butKeepsRunGoldAndTurnCounter() {
         RunState started = factory.startRun(5L, heir);
         RunState state = new RunState(
                 started.level(),
@@ -117,11 +120,27 @@ class RunFactoryTest {
 
         factory.enterFloor(state, 2);
 
-        assertThat(state.enemies()).isEmpty();
-        assertThat(state.goldPiles()).isEmpty();
+        assertThat(state.enemies()).isNotEmpty();
+        assertThat(state.enemies().stream().mapToInt(enemy -> enemy.type().threatCost()).sum())
+                .isLessThanOrEqualTo(EnemyType.threatBudget(2));
+        assertThat(state.goldPiles()).hasSizeBetween(2, 4);
+        assertThat(state.goldPiles()).allMatch(pile -> pile.amount() == 10);
         assertThat(state.gold()).isEqualTo(40);
         assertThat(state.turn()).isEqualTo(17L);
         assertThat(Invariants.violations(state)).isEmpty();
+    }
+
+    @Test
+    void everyPopulatedFloor_passesInvariants() {
+        for (long seed = 0; seed < 200; seed++) {
+            RunState state = factory.startRun(seed, heir);
+            for (int depth = 2; depth <= 5; depth++) {
+                factory.enterFloor(state, depth);
+                assertThat(Invariants.violations(state))
+                        .as("seed=%d, depth=%d", seed, depth)
+                        .isEmpty();
+            }
+        }
     }
 
     @Test

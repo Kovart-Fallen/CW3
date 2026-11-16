@@ -2,19 +2,25 @@ package com.heirs.core.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.heirs.core.dungeon.Grid;
-import com.heirs.core.dungeon.GridPaths;
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.dungeon.Tile;
 import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import com.heirs.core.meta.MetaProgress;
+import com.heirs.core.meta.UpgradeType;
+import com.heirs.core.pathfinding.Pathfinder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Интеграционный тест этапа 2: забег проходится только командами, без графики. Заодно
- * проверяются воспроизводимость stateHash после каждой команды и инварианты I1–I8.
+ * Интеграционный тест: забег проходится только командами, без графики, по заселённым этажам.
+ * Бот атакует соседних врагов и идёт к лестнице по A*, поэтому проверяются вместе движок,
+ * ИИ, размещение и бой. После каждой команды вызываются инварианты, а повторный забег по seed
+ * обязан совпасть по stateHash.
  */
 class RunIntegrationTest {
 
@@ -25,15 +31,17 @@ class RunIntegrationTest {
         long seed = 2026L;
         List<Command> commands = new ArrayList<>();
         List<Long> hashes = new ArrayList<>();
+        MetaProgress meta = maxedMeta();
 
-        RunState first = runThroughFloors(seed, 3, commands, hashes);
+        RunState first = runThroughFloors(seed, 3, meta, commands, hashes);
 
         assertThat(first.depth()).isEqualTo(4);
+        assertThat(first.hero().isAlive()).isTrue();
         assertThat(first.hero().position()).isEqualTo(first.level().start());
         assertThat(commands).hasSizeGreaterThan(3);
         assertThat(hashes).hasSameSizeAs(commands);
 
-        RunState replay = new RunFactory().startRun(seed, HEIR);
+        RunState replay = new RunFactory().startRun(seed, HEIR, meta);
         TurnProcessor processor = new TurnProcessor();
         for (int i = 0; i < commands.size(); i++) {
             Command command = commands.get(i);
@@ -59,60 +67,68 @@ class RunIntegrationTest {
         assertThat(first.stateHash()).isNotEqualTo(second.stateHash());
     }
 
+    private static MetaProgress maxedMeta() {
+        MetaProgress meta = new MetaProgress(2026L);
+        meta.depositRunGold(100_000, BalanceConfig.defaults());
+        for (UpgradeType type : List.of(UpgradeType.ATK, UpgradeType.DEF, UpgradeType.HP)) {
+            while (meta.notMaxed(type)) {
+                meta.purchase(type);
+            }
+        }
+        return meta;
+    }
+
     private static RunState runThroughFloors(
-            long seed, int descents, List<Command> commands, List<Long> hashes) {
-        RunState state = new RunFactory().startRun(seed, HEIR);
+            long seed,
+            int descents,
+            MetaProgress meta,
+            List<Command> commands,
+            List<Long> hashes) {
+        RunState state = new RunFactory().startRun(seed, HEIR, meta);
         TurnProcessor processor = new TurnProcessor();
 
-        for (int floor = 1; floor <= descents; floor++) {
-            for (Direction direction : pathToStairs(state)) {
-                Command command = new Command.Move(direction);
-                TurnResult result = processor.apply(state, command);
-                assertThat(result.turnConsumed())
-                        .as("move %s on depth %d", direction, state.depth())
-                        .isTrue();
-                assertThat(result.events()).anyMatch(GameEvent.Moved.class::isInstance);
-                Invariants.check(state);
-                commands.add(command);
-                hashes.add(state.stateHash());
-            }
-
-            int depthBefore = state.depth();
-            TurnResult result = processor.apply(state, new Command.Descend());
-            assertThat(result.turnConsumed()).isTrue();
-            assertThat(result.events())
-                    .containsExactly(new GameEvent.Descended(depthBefore, depthBefore + 1));
-            assertThat(state.depth()).isEqualTo(depthBefore + 1);
+        int guard = 0;
+        while (state.depth() <= descents) {
+            Command command = nextCommand(state);
+            TurnResult result = processor.apply(state, command);
+            assertThat(result.turnConsumed())
+                    .as("command %s on depth %d must be accepted", command, state.depth())
+                    .isTrue();
             Invariants.check(state);
-            commands.add(new Command.Descend());
+            assertThat(state.hero().isAlive()).as("hero must survive depth %d", state.depth()).isTrue();
+            commands.add(command);
             hashes.add(state.stateHash());
+            guard++;
+            assertThat(guard).as("run must finish in a bounded number of commands").isLessThan(20_000);
         }
         return state;
     }
 
-    /** Путь от героя до лестницы; BFS от лестницы даёт расстояние, шаг — сосед с dist − 1. */
-    private static List<Direction> pathToStairs(RunState state) {
-        Grid grid = state.grid();
-        Point stairs = state.level().stairs();
-        int[][] distance = GridPaths.bfsDistances(grid, stairs);
-        Point current = state.hero().position();
-        List<Direction> path = new ArrayList<>();
-
-        while (!current.equals(stairs)) {
-            int remaining = distance[current.y()][current.x()];
-            assertThat(remaining).as("stairs must be reachable from %s", current).isPositive();
-            Direction step = null;
-            for (Direction direction : Direction.values()) {
-                Point next = direction.apply(current);
-                if (grid.isWalkable(next) && distance[next.y()][next.x()] == remaining - 1) {
-                    step = direction;
-                    break;
-                }
+    /** Сначала добивает соседнего врага, затем идёт к лестнице по A*; на лестнице спускается. */
+    private static Command nextCommand(RunState state) {
+        Point position = state.hero().position();
+        for (Direction direction : Direction.values()) {
+            Point target = direction.apply(position);
+            if (state.enemyAt(target).isPresent()) {
+                return new Command.Move(direction);
             }
-            assertThat(step).as("path step from %s", current).isNotNull();
-            path.add(step);
-            current = step.apply(current);
         }
-        return path;
+        if (state.grid().get(position) == Tile.STAIRS_DOWN) {
+            return new Command.Descend();
+        }
+        Optional<List<Point>> path =
+                Pathfinder.findPath(state.grid(), position, state.level().stairs());
+        assertThat(path).as("stairs must stay reachable from %s", position).isPresent();
+        assertThat(path.get()).isNotEmpty();
+        return new Command.Move(directionBetween(position, path.get().get(0)));
+    }
+
+    private static Direction directionBetween(Point from, Point to) {
+        for (Direction direction : Direction.values()) {
+            if (direction.apply(from).equals(to)) {
+                return direction;
+            }
+        }
+        throw new AssertionError("points are not adjacent: " + from + " -> " + to);
     }
 }
