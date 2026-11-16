@@ -30,8 +30,12 @@ public final class DialogueValidator {
             if (node.speaker() == null || node.speaker().isBlank()) {
                 errors.add("node '" + node.id() + "': speaker is required");
             }
-            DialogueText.validate(node.text())
-                    .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+            if (node.text() == null || node.text().isBlank()) {
+                errors.add("node '" + node.id() + "': text must not be null or blank");
+            } else {
+                DialogueText.validate(node.text())
+                        .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+            }
             boolean hasUnconditional = false;
             for (DialogueChoice c : node.choices()) {
                 if (c.next() != null && !tree.nodes().containsKey(c.next())) {
@@ -45,8 +49,12 @@ public final class DialogueValidator {
                 }
                 ActionExecutor.validate(c.action())
                         .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
-                DialogueText.validate(c.text())
-                        .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+                if (c.text() == null || c.text().isBlank()) {
+                    errors.add("node '" + node.id() + "': choice text must not be null or blank");
+                } else {
+                    DialogueText.validate(c.text())
+                            .ifPresent(error -> errors.add("node '" + node.id() + "': " + error));
+                }
             }
             if (!node.choices().isEmpty() && !hasUnconditional) {
                 errors.add("node '" + node.id() + "': no unconditional choice (player can be trapped)");
