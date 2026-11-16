@@ -36,9 +36,25 @@ jacocoTestReport {
     }
 }
 
-// TODO (этап 10): включить пороги покрытия
-// jacocoTestCoverageVerification { violationRules { rule { limit { counter = 'LINE'; minimum = 0.85 } } } }
-// check.dependsOn jacocoTestCoverageVerification
+// Пороги раздела 9.4 ТЗ зафиксированы на этапе 10 и не снижаются.
+jacocoTestCoverageVerification {
+    dependsOn test
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+check.dependsOn jacocoTestCoverageVerification
 
 // Мутационное тестирование (этап 1): PIT по всем пакетам com.heirs.core.*.
 // Плагин 1.19.0 — последний стабильный; PIT и JUnit 5 plugin зафиксированы явно,
@@ -46,12 +62,15 @@ jacocoTestReport {
 pitest {
     targetClasses = ['com.heirs.core.*']
     targetTests = ['com.heirs.core.*']
+    // Fuzz-тесты проверяют устойчивость, но слишком дороги для каждого мутанта.
+    excludedTestClasses = ['com.heirs.core.engine.FuzzTest']
     junit5PluginVersion = '1.2.3'
     pitestVersion = '1.22.1'
     threads = 4
     outputFormats = ['XML', 'HTML']
     timestampedReports = false
     // Цель ТЗ (раздел 9.4): mutation score >= 70%. Baseline этапа 1 — 80–81%, порог не снижается.
+    // Для combat и meta фактический score выше 80% (см. docs/metrics.md).
     mutationThreshold = 70
 }
 
