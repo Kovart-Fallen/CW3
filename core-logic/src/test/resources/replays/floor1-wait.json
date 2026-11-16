@@ -5,5 +5,5 @@
   "depth": 1,
   "heir": { "name": "Эрик", "class": "WARRIOR", "ability": "DASH" },
   "commands": ["WAIT", "WAIT", "WAIT"],
-  "expectedHash": "b2f5dba54106fe30"
+  "expectedHash": "98894821aaceb4dd"
 }

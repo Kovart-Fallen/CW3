@@ -42,6 +42,18 @@ class HeirGeneratorTest {
     }
 
     @Test
+    void offeredTraits_areDistinctWithinOneOffer_wherePossible() {
+        for (long seed = 0; seed < 100; seed++) {
+            List<Heir> heirs = generator.generate(new GameRandom(seed), 5);
+            Set<HeirTrait> traits = new HashSet<>();
+            for (Heir heir : heirs) {
+                traits.add(heir.trait());
+            }
+            assertTrue(traits.size() >= 4);
+        }
+    }
+
+    @Test
     void maxCount_isAvailable_andMoreIsRejected() {
         int max = HeirGenerator.totalCombinations();
         assertEquals(6, max);

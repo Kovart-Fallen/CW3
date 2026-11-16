@@ -273,6 +273,7 @@ public final class RunState {
         append(sb, "hero.name", hero.name());
         append(sb, "hero.class", hero.heroClass().name());
         append(sb, "hero.ability", hero.ability().name());
+        append(sb, "hero.trait", hero.trait().name());
         append(sb, "hero.x", hero.position().x());
         append(sb, "hero.y", hero.position().y());
         append(sb, "hero.hp", hero.hp());

@@ -114,18 +114,20 @@ public final class TurnProcessor {
         Point from = hero.position();
         hero.moveTo(target);
         events.add(new GameEvent.Moved(hero.id(), from, target));
-        pickUpGold(state, target, events);
+        pickUpGold(state, hero, target, events);
         pickUpItem(state, hero, target, events);
         return true;
     }
 
-    private static void pickUpGold(RunState state, Point target, List<GameEvent> events) {
+    private static void pickUpGold(
+            RunState state, Hero hero, Point target, List<GameEvent> events) {
         Optional<GoldPile> gold = state.goldAt(target);
         if (gold.isPresent()) {
             GoldPile pile = gold.get();
+            int amount = hero.trait().applyGold(pile.amount());
             state.removeGoldPile(pile);
-            state.addGold(pile.amount());
-            events.add(new GameEvent.GoldPicked(pile.position(), pile.amount()));
+            state.addGold(amount);
+            events.add(new GameEvent.GoldPicked(pile.position(), amount));
         }
     }
 
@@ -181,7 +183,7 @@ public final class TurnProcessor {
             }
             hero.moveTo(next);
             events.add(new GameEvent.Moved(hero.id(), current, next));
-            pickUpGold(state, next, events);
+            pickUpGold(state, hero, next, events);
             pickUpItem(state, hero, next, events);
             current = next;
             steps++;

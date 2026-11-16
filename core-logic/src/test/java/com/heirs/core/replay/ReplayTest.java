@@ -45,7 +45,7 @@ class ReplayTest {
         assertThat(replay.depth()).isEqualTo(2);
         assertThat(replay.heir()).isEqualTo(new Heir("Сора", HeroClass.MAGE, Ability.FIREBALL));
         assertThat(replay.commands()).containsExactly("MOVE:N", "WAIT");
-        assertThat(replay.expectedHash()).isEqualTo("acb1994780a0073e");
+        assertThat(replay.expectedHash()).isEqualTo("ddb1bcee0028fbfb");
     }
 
     @Test

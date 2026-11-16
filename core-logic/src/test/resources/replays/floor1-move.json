@@ -5,5 +5,5 @@
   "depth": 1,
   "heir": { "name": "Мирена", "class": "ARCHER", "ability": "ARROW_VOLLEY" },
   "commands": ["MOVE:N", "MOVE:S", "WAIT"],
-  "expectedHash": "99612eef59893d24"
+  "expectedHash": "7d9bb7d0b122c413"
 }

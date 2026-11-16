@@ -7,6 +7,7 @@ import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeirTrait;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.meta.UpgradeType;
@@ -37,6 +38,7 @@ class HeroTest {
         assertThat(hero.name()).isEqualTo("Эрик");
         assertThat(hero.heroClass()).isEqualTo(heroClass);
         assertThat(hero.ability()).isEqualTo(ability);
+        assertThat(hero.trait()).isEqualTo(com.heirs.core.meta.HeirTrait.NONE);
         assertThat(hero.position()).isEqualTo(new Point(3, 4));
         assertThat(hero.maxHp()).isEqualTo(hp);
         assertThat(hero.hp()).isEqualTo(hp);
@@ -69,6 +71,16 @@ class HeroTest {
         assertThat(hero.def()).isEqualTo(3);
         assertThat(hero.level()).isEqualTo(1);
         assertThat(hero.xp()).isZero();
+    }
+
+    @Test
+    void fromMeta_copiesTraitFromHeir() {
+        Hero hero = Hero.fromMeta(
+                new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH, HeirTrait.MYOPIA),
+                new Point(1, 1),
+                new MetaProgress(1L));
+
+        assertThat(hero.trait()).isEqualTo(HeirTrait.MYOPIA);
     }
 
     @Test

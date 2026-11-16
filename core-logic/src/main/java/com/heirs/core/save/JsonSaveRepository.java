@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
+import com.heirs.core.meta.HeirTrait;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.meta.UpgradeType;
@@ -161,6 +162,7 @@ public final class JsonSaveRepository implements SaveRepository {
         dto.heir.name = heir.name();
         dto.heir.heroClass = heir.heroClass().name();
         dto.heir.ability = heir.ability().name();
+        dto.heir.trait = heir.trait().name();
         dto.upgrades = new LinkedHashMap<>();
         for (UpgradeType type : UpgradeType.values()) {
             dto.upgrades.put(type.name(), progress.level(type));
@@ -189,13 +191,15 @@ public final class JsonSaveRepository implements SaveRepository {
         }
         HeroClass heroClass;
         Ability ability;
+        HeirTrait trait;
         try {
             heroClass = HeroClass.valueOf(dto.heir.heroClass);
             ability = Ability.valueOf(dto.heir.ability);
+            trait = dto.heir.trait == null ? HeirTrait.NONE : HeirTrait.valueOf(dto.heir.trait);
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("invalid heir class or ability", e);
+            throw new IllegalArgumentException("invalid heir class, ability or trait", e);
         }
-        Heir heir = new Heir(dto.heir.name, heroClass, ability);
+        Heir heir = new Heir(dto.heir.name, heroClass, ability, trait);
 
         Map<UpgradeType, Integer> levels = new EnumMap<>(UpgradeType.class);
         for (Map.Entry<String, Integer> entry : dto.upgrades.entrySet()) {
@@ -243,5 +247,6 @@ public final class JsonSaveRepository implements SaveRepository {
         @SerializedName("class")
         String heroClass;
         String ability;
+        String trait;
     }
 }
