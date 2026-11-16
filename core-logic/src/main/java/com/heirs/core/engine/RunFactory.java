@@ -3,6 +3,8 @@ package com.heirs.core.engine;
 import com.heirs.core.dungeon.DungeonGenerator;
 import com.heirs.core.dungeon.DungeonLevel;
 import com.heirs.core.dungeon.DungeonParams;
+import com.heirs.core.dungeon.EnemySpawner;
+import com.heirs.core.dungeon.GoldPlacer;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
@@ -18,8 +20,9 @@ import java.util.Objects;
  * используется состояние этого производного генератора; отдельный поток
  * {@code derive(runSeed, "turn", depth)} отдаётся игровому ГСЧ состояния.
  *
- * <p>Наполнение этажа врагами и золотом появляется на этапе 4; на этапе 2 фабрика создаёт
- * пустой этаж, но сохраняет все точки расширения.
+ * <p>После генерации этаж населяется врагами и золотом (этап 4). Поток размещения выводится
+ * из seed этажа: {@code GameRandom.derive(level.seed(), "spawn", depth)}, поэтому состав
+ * этажа полностью воспроизводим и входит в {@link RunState#stateHash()}.
  */
 public final class RunFactory implements FloorTransition {
 
@@ -58,12 +61,13 @@ public final class RunFactory implements FloorTransition {
         Objects.requireNonNull(meta, "meta");
         int depth = 1;
         DungeonLevel level = generateFloor(runSeed, depth);
+        Population population = populate(level, depth);
         Hero hero = Hero.fromMeta(heir, level.start(), meta);
         RunState state = new RunState(
                 level,
                 hero,
-                List.of(),
-                List.of(),
+                population.enemies(),
+                population.gold(),
                 runSeed,
                 depth,
                 turnRandom(runSeed, depth),
@@ -89,12 +93,13 @@ public final class RunFactory implements FloorTransition {
                     "next depth must be " + (state.depth() + 1) + ", got " + newDepth);
         }
         DungeonLevel level = generateFloor(state.runSeed(), newDepth);
+        Population population = populate(level, newDepth);
         state.replaceFloor(
                 level,
                 newDepth,
                 turnRandom(state.runSeed(), newDepth),
-                List.of(),
-                List.of());
+                population.enemies(),
+                population.gold());
         Invariants.check(state);
     }
 
@@ -102,7 +107,17 @@ public final class RunFactory implements FloorTransition {
         return generator.generate(floorSeed(runSeed, depth), DungeonParams.forDepth(depth));
     }
 
+    private static Population populate(DungeonLevel level, int depth) {
+        GameRandom random = GameRandom.derive(level.seed(), "spawn", depth);
+        List<Enemy> enemies = EnemySpawner.spawn(level, depth, random);
+        List<GoldPile> gold = GoldPlacer.place(level, depth, random, enemies);
+        return new Population(enemies, gold);
+    }
+
     private static GameRandom turnRandom(long runSeed, int depth) {
         return GameRandom.derive(runSeed, "turn", depth);
+    }
+
+    private record Population(List<Enemy> enemies, List<GoldPile> gold) {
     }
 }
