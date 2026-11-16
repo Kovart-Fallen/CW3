@@ -21,6 +21,12 @@
 | FR-AI-05 | EnemyAiTest.enemyCannotStepOntoAnotherEnemy, enemyCannotStepOntoHero; FloorPopulationPropertyTest.populationObeysPlacementRules (1000) | Авто: unit + property |
 | FR-DNG-06 | EnemySpawnerTest (бюджет, типы, комнаты, старт/лестница, масштабирование), FloorPopulationPropertyTest.populationObeysPlacementRules, RunFactoryTest.everyPopulatedFloor_passesInvariants | Авто: unit + property 1000 + инварианты |
 | FR-DNG-07 | GoldPlacerTest (2–4 кучки, 5×глубина, комнаты, старт/лестница/враги), FloorPopulationPropertyTest.populationObeysPlacementRules | Авто: unit + property 1000 |
+| FR-CMB-04 (DASH) | AbilityTest.dash_movesUpToThreeCells_andStartsCooldown, dash_stopsBeforeEnemy_withoutAttackingIt, dash_withWallAdjacent_isInvalid_andConsumesNothing, dash_picksUpGoldOnEveryCrossedCell | Авто: unit + границы |
+| FR-CMB-04 (SHIELD) | AbilityTest.shield_absorbsFirstEnemyHit_andLastsFiveTurnPhases, shield_expiresAfterFiveTurnPhases, shield_absorbsExactlyTenAcrossSeveralHits, shield_absorbsAtMostTen_andPassesRemainderToHp; HeroTest.shield_* | Авто: unit + границы 10/5 |
+| FR-CMB-04 (ARROW_VOLLEY) | AbilityTest.arrowVolley_hitsFirstEnemyOnLine_withOneAndHalfAttack, arrowVolley_reachesTargetAtFiveCells_butNotSix, arrowVolley_isBlockedByWall_andNeedsTarget | Авто: unit + границы 5/6 |
+| FR-CMB-04 (FIREBALL) | AbilityTest.fireball_hitsTargetWithDoubleAttack_andAdjacentEnemiesWithNormalAttack, fireball_explodesAtLastCellBeforeWall_andStillDamagesNeighbours, fireball_reachesMaxRange_andBeyondOnlyTakesSplash, fireball_withWallAdjacent_isInvalid, fireball_intoEmptyArea_isValid_andConsumesTurn | Авто: unit + область/дальность |
+| FR-CMB-04 (HEAL) | AbilityTest.heal_restoresCeilThirtyPercent_andStartsCooldown, heal_neverExceedsMaxHp, heal_roundsUpForNonDivisibleMaxHp, heal_atFullHealth_isInvalid_andConsumesNothing | Авто: unit + границы |
+| FR-CMB-04 (перезарядка) | AbilityTest.ability_cooldownLastsExactlyNInterveningTurns; TurnProcessorTest.useAbility_onCooldown_isRejected_withoutConsumingTurn | Авто: unit |
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest | Авто (логика карты); экран — этап 9 |
 | FR-DLG-05 | DialogueValidatorTest | Авто (структура); контентные тесты на assets — этап 8 |
