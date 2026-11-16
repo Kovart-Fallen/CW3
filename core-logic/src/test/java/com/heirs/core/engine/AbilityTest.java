@@ -259,6 +259,44 @@ class AbilityTest {
     }
 
     @Test
+    void fireball_reachesMaxRange_andBeyondOnlyTakesSplash() {
+        Hero directHero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        Enemy atFive = new Enemy(1, EnemyType.RAT, new Point(7, 2), 100, 100, 3, 0);
+        RunState directState = state(directHero, List.of(atFive), List.of());
+        TestStates.processor().apply(
+                directState, new Command.UseAbility(Direction.EAST));
+
+        Hero splashHero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        Enemy atSix = new Enemy(1, EnemyType.RAT, new Point(8, 2), 100, 100, 3, 0);
+        RunState splashState = state(splashHero, List.of(atSix), List.of());
+        TestStates.processor().apply(
+                splashState, new Command.UseAbility(Direction.EAST));
+
+        assertThat(atFive.hp()).isEqualTo(86);
+        assertThat(atSix.hp()).isEqualTo(93);
+    }
+
+    @Test
+    void shield_absorbsAtMostTen_andPassesRemainderToHp() {
+        Hero hero = hero(Ability.SHIELD, HeroClass.WARRIOR, new Point(2, 2), 30, 5, 2);
+        Enemy heavy = new Enemy(1, EnemyType.RAT, new Point(3, 2), 6, 6, 17, 0);
+        RunState state = state(hero, List.of(heavy), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(result.events()).containsExactly(
+                new GameEvent.AbilityUsed(0, Ability.SHIELD),
+                new GameEvent.ShieldActivated(0, 10, 5),
+                new GameEvent.Attacked(1, 0),
+                new GameEvent.ShieldAbsorbed(0, 10),
+                new GameEvent.Damaged(0, 5, 25));
+        assertThat(hero.hp()).isEqualTo(25);
+        assertThat(hero.shieldAbsorb()).isZero();
+        assertThat(hero.shieldTurns()).isZero();
+    }
+
+    @Test
     void fireball_withWallAdjacent_isInvalid() {
         Hero hero = hero(Ability.FIREBALL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
         RunState state = state(hero, List.of(), List.of());
