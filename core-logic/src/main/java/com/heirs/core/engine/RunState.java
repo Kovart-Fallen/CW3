@@ -230,6 +230,8 @@ public final class RunState {
         append(sb, "hero.level", hero.level());
         append(sb, "hero.xp", hero.xp());
         append(sb, "hero.cooldown", hero.abilityCooldown());
+        append(sb, "hero.shieldAbsorb", hero.shieldAbsorb());
+        append(sb, "hero.shieldTurns", hero.shieldTurns());
 
         List<Enemy> sortedEnemies = enemies.stream()
                 .sorted(Comparator.comparingInt(Enemy::id)

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.meta.Ability;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,22 @@ class GameEventTest {
     }
 
     @Test
+    void abilityEvents_carryRequiredData() {
+        GameEvent.AbilityUsed used = new GameEvent.AbilityUsed(0, Ability.FIREBALL);
+        GameEvent.ShieldActivated shield = new GameEvent.ShieldActivated(0, 10, 5);
+        GameEvent.ShieldAbsorbed absorbed = new GameEvent.ShieldAbsorbed(0, 4);
+        GameEvent.Healed healed = new GameEvent.Healed(0, 9, 29);
+
+        assertThat(used.heroId()).isZero();
+        assertThat(used.ability()).isEqualTo(Ability.FIREBALL);
+        assertThat(shield.absorption()).isEqualTo(10);
+        assertThat(shield.turns()).isEqualTo(5);
+        assertThat(absorbed.amount()).isEqualTo(4);
+        assertThat(healed.amount()).isEqualTo(9);
+        assertThat(healed.remainingHp()).isEqualTo(29);
+    }
+
+    @Test
     void invalidPayloads_areRejected() {
         assertThatThrownBy(() -> new GameEvent.Moved(-1, new Point(0, 0), new Point(1, 0)))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -89,14 +106,29 @@ class GameEventTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new GameEvent.LevelUp(0, 1))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.AbilityUsed(-1, Ability.DASH))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.AbilityUsed(0, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new GameEvent.ShieldActivated(0, 0, 5))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.ShieldActivated(0, 10, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.ShieldAbsorbed(0, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.Healed(0, 0, 10))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GameEvent.Healed(0, 5, -1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void hierarchyIsSealed_withExactlyEightEventTypes() {
+    void hierarchyIsSealed_withExactlyTwelveEventTypes() {
         assertThat(GameEvent.class.isSealed()).isTrue();
         assertThat(Arrays.stream(GameEvent.class.getPermittedSubclasses()).map(Class::getSimpleName))
                 .containsExactlyInAnyOrder(
                         "Moved", "Attacked", "Damaged", "Died",
-                        "GoldPicked", "Descended", "LevelUp", "PlayerDied");
+                        "GoldPicked", "Descended", "LevelUp", "PlayerDied",
+                        "AbilityUsed", "ShieldActivated", "ShieldAbsorbed", "Healed");
     }
 }

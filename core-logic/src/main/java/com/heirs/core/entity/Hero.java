@@ -23,6 +23,12 @@ public final class Hero {
     /** Фиксированный идентификатор героя в состоянии забега. */
     public static final int ID = 0;
 
+    /** Барьер SHIELD поглощает не больше 10 урона (ТЗ, 6.3). */
+    public static final int SHIELD_ABSORPTION = 10;
+
+    /** Барьер SHIELD действует 5 ходов (ТЗ, 6.3). */
+    public static final int SHIELD_TURNS = 5;
+
     private final String name;
     private final HeroClass heroClass;
     private final Ability ability;
@@ -35,6 +41,8 @@ public final class Hero {
     private int level;
     private int xp;
     private int abilityCooldown;
+    private int shieldAbsorb;
+    private int shieldTurns;
 
     /** Создаёт героя с базовыми характеристиками класса (ТЗ, раздел 6.2). */
     public Hero(Heir heir, Point position) {
@@ -182,6 +190,16 @@ public final class Hero {
         return abilityCooldown;
     }
 
+    /** Остаток поглощения барьера SHIELD (0..10). */
+    public int shieldAbsorb() {
+        return shieldAbsorb;
+    }
+
+    /** Сколько ходов ещё действует барьер SHIELD (0..5). */
+    public int shieldTurns() {
+        return shieldTurns;
+    }
+
     public boolean isAlive() {
         return hp > 0;
     }
@@ -211,6 +229,41 @@ public final class Hero {
     public void tickCooldown() {
         if (abilityCooldown > 0) {
             abilityCooldown--;
+        }
+    }
+
+    /** Активирует барьер SHIELD: 10 поглощения на 5 ходов (ТЗ, 6.3). */
+    public void activateShield() {
+        shieldAbsorb = SHIELD_ABSORPTION;
+        shieldTurns = SHIELD_TURNS;
+    }
+
+    /**
+     * Поглощает часть урона барьером. Возвращает поглощённую величину; остаток урона
+     * применяет вызывающий. Когда запас исчерпан, барьер сразу заканчивается.
+     */
+    public int absorbWithShield(int damage) {
+        if (damage < 0) {
+            throw new IllegalArgumentException("damage must be >= 0: " + damage);
+        }
+        if (shieldTurns <= 0 || shieldAbsorb <= 0) {
+            return 0;
+        }
+        int absorbed = Math.min(damage, shieldAbsorb);
+        shieldAbsorb -= absorbed;
+        if (shieldAbsorb == 0) {
+            shieldTurns = 0;
+        }
+        return absorbed;
+    }
+
+    /** Уменьшает срок барьера на 1 в конце хода; при нуле поглощение сбрасывается. */
+    public void tickShield() {
+        if (shieldTurns > 0) {
+            shieldTurns--;
+            if (shieldTurns == 0) {
+                shieldAbsorb = 0;
+            }
         }
     }
 
