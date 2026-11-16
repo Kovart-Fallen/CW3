@@ -4,6 +4,8 @@ import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -194,5 +196,33 @@ public final class Hero {
     /** Порог следующего уровня для текущего уровня героя. */
     public int xpToNext() {
         return xpToNext(level);
+    }
+
+    /**
+     * Начисляет опыт и повышает уровень столько раз, сколько позволяет сумма (ТЗ, 6.6).
+     * Излишек переносится на следующий уровень. За новый уровень: {@code maxHP += 5},
+     * {@code HP += 5} (не выше максимума), {@code ATK += 1}; на чётном уровне ещё {@code DEF += 1}.
+     *
+     * @return новые уровни в порядке повышения; пустой список, если уровня не хватило
+     */
+    public List<Integer> gainXp(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("xp amount must be >= 0: " + amount);
+        }
+        List<Integer> newLevels = new ArrayList<>();
+        long total = (long) xp + amount;
+        while (total >= xpToNext(level)) {
+            total -= xpToNext(level);
+            level++;
+            maxHp += 5;
+            hp = Math.min(maxHp, hp + 5);
+            atk += 1;
+            if (level % 2 == 0) {
+                def += 1;
+            }
+            newLevels.add(level);
+        }
+        xp = (int) total;
+        return List.copyOf(newLevels);
     }
 }

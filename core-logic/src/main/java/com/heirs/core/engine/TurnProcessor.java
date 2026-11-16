@@ -18,8 +18,9 @@ import java.util.Optional;
  * Обработчик одного хода (ТЗ, FR-TRN-01..03): сначала действует игрок, затем по возрастанию id
  * действуют враги. Недопустимая команда не тратит ход и не даёт врагам хода.
  *
- * <p>Урон считается по формуле раздела 6.1 с разбросом и критом ({@link Combat}); враги пока
- * только атакуют с соседней клетки, их перемещение и поведение по типам — этап 4.
+ * <p>Урон считается по формуле раздела 6.1 с разбросом и критом ({@link Combat}); за убитого
+ * врага герой получает опыт и может повысить уровень (раздел 6.6). Враги пока только атакуют
+ * с соседней клетки, их перемещение и поведение по типам — этап 4.
  */
 public final class TurnProcessor {
 
@@ -121,6 +122,9 @@ public final class TurnProcessor {
         if (!enemy.isAlive()) {
             state.removeEnemy(enemy);
             events.add(new GameEvent.Died(enemy.id()));
+            for (int newLevel : hero.gainXp(enemy.type().baseXp())) {
+                events.add(new GameEvent.LevelUp(hero.id(), newLevel));
+            }
         }
     }
 

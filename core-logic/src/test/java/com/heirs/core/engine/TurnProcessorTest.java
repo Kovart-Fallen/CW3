@@ -8,7 +8,9 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.BalanceConfig;
+import com.heirs.core.meta.HeroClass;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -101,6 +103,46 @@ class TurnProcessorTest {
                 new GameEvent.Died(1));
         assertThat(state.enemies()).isEmpty();
         assertThat(state.hero().hp()).isEqualTo(30);
+    }
+
+    @Test
+    void enemyDeath_awardsXp_andEmitsLevelUpAfterDied() {
+        Hero hero = new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(2, 2),
+                30, 30, 10, 2, 1, 9, 0);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2));
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+
+        TurnResult result = TestStates.processor().apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events()).containsExactly(
+                new GameEvent.Attacked(0, 1),
+                new GameEvent.Damaged(1, 10, 0),
+                new GameEvent.Died(1),
+                new GameEvent.LevelUp(0, 2));
+        assertThat(hero.level()).isEqualTo(2);
+        assertThat(hero.xp()).isEqualTo(3);
+        assertThat(hero.maxHp()).isEqualTo(35);
+        assertThat(hero.hp()).isEqualTo(35);
+        assertThat(hero.atk()).isEqualTo(11);
+        assertThat(hero.def()).isEqualTo(3);
+    }
+
+    @Test
+    void enemyDeath_belowThreshold_awardsXpWithoutLevelUp() {
+        Hero hero = new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(2, 2),
+                30, 30, 10, 2, 1, 5, 0);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2));
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+
+        TurnResult result = TestStates.processor().apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events()).noneMatch(GameEvent.LevelUp.class::isInstance);
+        assertThat(hero.level()).isEqualTo(1);
+        assertThat(hero.xp()).isEqualTo(9);
     }
 
     @Test

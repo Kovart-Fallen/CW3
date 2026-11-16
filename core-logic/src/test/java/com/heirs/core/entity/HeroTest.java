@@ -111,6 +111,85 @@ class HeroTest {
     }
 
     @Test
+    void gainXp_oneBelowThreshold_doesNotLevel() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(9)).isEmpty();
+        assertThat(hero.level()).isEqualTo(1);
+        assertThat(hero.xp()).isEqualTo(9);
+        assertThat(hero.maxHp()).isEqualTo(30);
+        assertThat(hero.atk()).isEqualTo(5);
+        assertThat(hero.def()).isEqualTo(2);
+    }
+
+    @Test
+    void gainXp_exactlyThreshold_levelsUp_andResetsXp() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(10)).containsExactly(2);
+        assertThat(hero.level()).isEqualTo(2);
+        assertThat(hero.xp()).isZero();
+        assertThat(hero.maxHp()).isEqualTo(35);
+        assertThat(hero.hp()).isEqualTo(35);
+        assertThat(hero.atk()).isEqualTo(6);
+        assertThat(hero.def()).isEqualTo(3);
+    }
+
+    @Test
+    void gainXp_carriesExcessToNextLevel() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(25)).containsExactly(2);
+        assertThat(hero.level()).isEqualTo(2);
+        assertThat(hero.xp()).isEqualTo(15);
+    }
+
+    @Test
+    void gainXp_canRaiseSeveralLevelsAtOnce_withAllBonuses() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(60)).containsExactly(2, 3, 4);
+        assertThat(hero.level()).isEqualTo(4);
+        assertThat(hero.xp()).isZero();
+        assertThat(hero.maxHp()).isEqualTo(45);
+        assertThat(hero.hp()).isEqualTo(45);
+        assertThat(hero.atk()).isEqualTo(8);
+        assertThat(hero.def()).isEqualTo(4);
+    }
+
+    @Test
+    void gainXp_oddLevel_doesNotAddDefence() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(30)).containsExactly(2, 3);
+        assertThat(hero.def()).isEqualTo(3);
+    }
+
+    @Test
+    void gainXp_healsFiveButNeverAboveMaxHp() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+        hero.damage(10);
+
+        hero.gainXp(10);
+        assertThat(hero.maxHp()).isEqualTo(35);
+        assertThat(hero.hp()).isEqualTo(25);
+
+        hero.gainXp(20);
+        assertThat(hero.maxHp()).isEqualTo(40);
+        assertThat(hero.hp()).isEqualTo(30);
+    }
+
+    @Test
+    void gainXp_zeroChangesNothing_andNegativeIsRejected() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.gainXp(0)).isEmpty();
+        assertThat(hero.level()).isEqualTo(1);
+        assertThat(hero.xp()).isZero();
+        assertThatThrownBy(() -> hero.gainXp(-1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void moveTo_updatesPosition_andRejectsNull() {
         Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
 
