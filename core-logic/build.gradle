@@ -1,0 +1,44 @@
+// Чистая Java-логика игры. ЗАПРЕЩЕНО подключать libGDX (проверяется компиляцией).
+
+plugins {
+    id 'java-library'
+    id 'jacoco'
+}
+
+dependencies {
+    implementation "com.google.code.gson:gson:$gsonVersion"
+
+    testImplementation platform("org.junit:junit-bom:$junitVersion")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "org.assertj:assertj-core:$assertjVersion"
+    testImplementation "net.jqwik:jqwik:$jqwikVersion"   // закреплена 1.9.3, см. gradle.properties
+}
+
+// Реальные файлы из assets/ (hub.tmx, диалоги) доступны тестам как ресурсы classpath:
+// maps/hub.tmx, dialogues/blacksmith.json, ...
+sourceSets {
+    test {
+        resources.srcDir rootProject.file('assets')
+    }
+}
+
+test {
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// TODO (этап 10): включить пороги покрытия
+// jacocoTestCoverageVerification { violationRules { rule { limit { counter = 'LINE'; minimum = 0.85 } } } }
+// check.dependsOn jacocoTestCoverageVerification
+
+// TODO (этап 1): подключить PIT (мутационное тестирование):
+// plugins { id 'info.solidsoft.pitest' version '<актуальная>' }
+// pitest { junit5PluginVersion = '<актуальная>'; targetClasses = ['com.heirs.core.*']; mutationThreshold = 70 }

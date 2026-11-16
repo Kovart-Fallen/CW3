@@ -1,0 +1,3 @@
+DejaVu Sans — шрифт на основе Bitstream Vera. Лицензия свободная (Bitstream Vera License + public domain
+изменения DejaVu), допускает использование и распространение вместе с программой.
+Полный текст: https://dejavu-fonts.github.io/License.html

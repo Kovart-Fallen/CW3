@@ -1,0 +1,86 @@
+{
+  "id": "blacksmith",
+  "start": "greet",
+  "nodes": {
+    "greet": {
+      "speaker": "Кузнец",
+      "text": "А, наследник рода! В казне {gold} зол. Чем помочь?",
+      "choices": [
+        {
+          "text": "Усилить оружие (уровень {level:ATK}/5, цена {cost:ATK})",
+          "next": "offer_atk",
+          "condition": "notMaxed:ATK"
+        },
+        {
+          "text": "Укрепить броню (уровень {level:DEF}/5, цена {cost:DEF})",
+          "next": "offer_def",
+          "condition": "notMaxed:DEF"
+        },
+        {
+          "text": "Расскажи о роде",
+          "next": "lore"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    },
+    "offer_atk": {
+      "speaker": "Кузнец",
+      "text": "Заточу клинок: +1 к атаке всем будущим наследникам. Цена: {cost:ATK} зол.",
+      "choices": [
+        {
+          "text": "Заплатить",
+          "next": "done",
+          "condition": "canAfford:ATK",
+          "action": "buy:ATK"
+        },
+        {
+          "text": "Назад",
+          "next": "greet"
+        }
+      ]
+    },
+    "offer_def": {
+      "speaker": "Кузнец",
+      "text": "Перекую доспех: +1 к защите всем будущим наследникам. Цена: {cost:DEF} зол.",
+      "choices": [
+        {
+          "text": "Заплатить",
+          "next": "done",
+          "condition": "canAfford:DEF",
+          "action": "buy:DEF"
+        },
+        {
+          "text": "Назад",
+          "next": "greet"
+        }
+      ]
+    },
+    "done": {
+      "speaker": "Кузнец",
+      "text": "Готово. Железо не подведёт.",
+      "choices": [
+        {
+          "text": "Что-нибудь ещё",
+          "next": "greet"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    },
+    "lore": {
+      "speaker": "Кузнец",
+      "text": "Каждый из вашего рода идёт туда, где пал предок. Золото остаётся роду — это закон.",
+      "choices": [
+        {
+          "text": "Назад",
+          "next": "greet"
+        }
+      ]
+    }
+  }
+}

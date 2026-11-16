@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Игровые данные и логи, создаваемые при запуске
+logs/
+*.log
+meta.json
+meta.json.*
+
+# Отчёты (в CI сохраняются как artifacts)
+pit-reports/

@@ -1,0 +1,51 @@
+{
+  "id": "alchemist",
+  "start": "greet",
+  "nodes": {
+    "greet": {
+      "speaker": "Алхимик",
+      "text": "Настойки, отвары, эликсиры. В казне {gold} зол.",
+      "choices": [
+        {
+          "text": "Укрепляющий отвар (уровень {level:HP}/5, цена {cost:HP})",
+          "next": "offer_hp",
+          "condition": "notMaxed:HP"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    },
+    "offer_hp": {
+      "speaker": "Алхимик",
+      "text": "Выпьешь — и все будущие наследники получат +5 к максимуму здоровья. Цена: {cost:HP} зол.",
+      "choices": [
+        {
+          "text": "Заплатить",
+          "next": "done",
+          "condition": "canAfford:HP",
+          "action": "buy:HP"
+        },
+        {
+          "text": "Назад",
+          "next": "greet"
+        }
+      ]
+    },
+    "done": {
+      "speaker": "Алхимик",
+      "text": "Отлично. Пей на здоровье!",
+      "choices": [
+        {
+          "text": "Что-нибудь ещё",
+          "next": "greet"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    }
+  }
+}

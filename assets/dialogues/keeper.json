@@ -1,0 +1,67 @@
+{
+  "id": "keeper",
+  "start": "greet",
+  "nodes": {
+    "greet": {
+      "speaker": "Хранитель рода",
+      "text": "Поколение: {generation}. Лучшая глубина рода: {bestDepth}. В казне {gold} зол.",
+      "choices": [
+        {
+          "text": "Кто вы?",
+          "next": "intro",
+          "condition": "!flag:met_keeper",
+          "action": "setFlag:met_keeper"
+        },
+        {
+          "text": "Расширить круг наследников (уровень {level:HEIR_SLOTS}/2, цена {cost:HEIR_SLOTS})",
+          "next": "offer_slots",
+          "condition": "notMaxed:HEIR_SLOTS"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    },
+    "intro": {
+      "speaker": "Хранитель рода",
+      "text": "Я храню память рода. Когда ты падёшь, из рода выберут следующего.",
+      "choices": [
+        {
+          "text": "Понятно",
+          "next": "greet"
+        }
+      ]
+    },
+    "offer_slots": {
+      "speaker": "Хранитель рода",
+      "text": "Больше кандидатов — больше выбор. Цена: {cost:HEIR_SLOTS} зол.",
+      "choices": [
+        {
+          "text": "Заплатить",
+          "next": "done",
+          "condition": "canAfford:HEIR_SLOTS",
+          "action": "buy:HEIR_SLOTS"
+        },
+        {
+          "text": "Назад",
+          "next": "greet"
+        }
+      ]
+    },
+    "done": {
+      "speaker": "Хранитель рода",
+      "text": "Круг расширен.",
+      "choices": [
+        {
+          "text": "Что-нибудь ещё",
+          "next": "greet"
+        },
+        {
+          "text": "Уйти",
+          "next": null
+        }
+      ]
+    }
+  }
+}

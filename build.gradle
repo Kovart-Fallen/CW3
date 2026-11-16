@@ -1,0 +1,29 @@
+// Корневая сборка: общие настройки для всех модулей.
+
+allprojects {
+    group = 'com.heirs'
+    version = '0.1.0-SNAPSHOT'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17          // байткод Java 17 при любом JDK >= 17
+        options.compilerArgs << '-Xlint:all'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        systemProperty 'file.encoding', 'UTF-8'
+        testLogging {
+            events 'failed', 'skipped'
+            exceptionFormat 'full'
+        }
+    }
+}
