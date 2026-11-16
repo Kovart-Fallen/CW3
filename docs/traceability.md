@@ -21,6 +21,9 @@
 | FR-AI-05 | EnemyAiTest.enemyCannotStepOntoAnotherEnemy, enemyCannotStepOntoHero; FloorPopulationPropertyTest.populationObeysPlacementRules (1000) | Авто: unit + property |
 | FR-DNG-06 | EnemySpawnerTest (бюджет, типы, комнаты, старт/лестница, масштабирование), FloorPopulationPropertyTest.populationObeysPlacementRules, RunFactoryTest.everyPopulatedFloor_passesInvariants | Авто: unit + property 1000 + инварианты |
 | FR-DNG-07 | GoldPlacerTest (2–4 кучки, 5×глубина, комнаты, старт/лестница/враги), FloorPopulationPropertyTest.populationObeysPlacementRules | Авто: unit + property 1000 |
+| FR-DNG-08 | FieldOfViewTest (радиус, стены, память), FovState reset, RunStateTest.fovStartsAtHero_andIsClearedOnNewFloor; DungeonScreen fog | Авто: unit + интеграция |
+| FR-DNG-09 | InventoryTest (5/6/7), ItemPlacerTest (0–2, комнаты, запреты), ItemUseTest (лечение/кап/полный инвентарь), InputMapperTest.digitsOneToSix | Авто: unit + границы |
+| FR-HRS-05 | HeirTraitTest, HeirGeneratorTest.offeredTraits_*, TraitEffectTest (золото), JsonSaveRepositoryTest (trait), HeroTest.fromMeta_copiesTraitFromHeir | Авто: unit + сохранение |
 | FR-CMB-04 (DASH) | AbilityTest.dash_movesUpToThreeCells_andStartsCooldown, dash_stopsBeforeEnemy_withoutAttackingIt, dash_withWallAdjacent_isInvalid_andConsumesNothing, dash_picksUpGoldOnEveryCrossedCell | Авто: unit + границы |
 | FR-CMB-04 (SHIELD) | AbilityTest.shield_absorbsFirstEnemyHit_andLastsFiveTurnPhases, shield_expiresAfterFiveTurnPhases, shield_absorbsExactlyTenAcrossSeveralHits, shield_absorbsAtMostTen_andPassesRemainderToHp; HeroTest.shield_* | Авто: unit + границы 10/5 |
 | FR-CMB-04 (ARROW_VOLLEY) | AbilityTest.arrowVolley_hitsFirstEnemyOnLine_withOneAndHalfAttack, arrowVolley_reachesTargetAtFiveCells_butNotSix, arrowVolley_isBlockedByWall_andNeedsTarget | Авто: unit + границы 5/6 |
@@ -54,7 +57,7 @@
 | FR-MENU-04 | DungeonScreen пауза по Esc и выход из забега через подтверждение | Ручн. TC-008 |
 | FR-UI-01 | GameAssetsHeadlessTest.fontContainsCyrillicGlyphs; FontFactory | Авто: headless FreeType + кириллица; UI — TC-010 |
 | FR-UI-02 | InputMapperTest (стрелки/WASD, Space+стрелка, Wait, Descend, Esc) | Авто: Mockito Input; UI — TC-004 |
-| FR-UI-03 | EventLogTest (последние 5 событий); DungeonScreen HUD | Авто: журнал; HUD — TC-005 |
+| FR-UI-03 | EventLogTest (последние 5 событий); DungeonScreen HUD (включая инвентарь) | Авто: журнал; HUD — TC-005 |
 | FR-MENU-02 | MainMenuScreen: `hasContinue`/disabled пункт; `GameContext.loadSaveAtStartup` | Ручная проверка UI (логика загрузки — FR-SAV-01/04) |
 | FR-MENU-03 | JsonSaveRepositoryTest.backup_*; MainMenuScreen подтверждение; `GameContext.newGame` | Авто: backup; UI — ручная проверка |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
