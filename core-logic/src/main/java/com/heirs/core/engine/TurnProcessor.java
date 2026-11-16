@@ -23,6 +23,11 @@ public final class TurnProcessor {
 
     private final FloorTransition floorTransition;
 
+    /** Рабочий обработчик: спуск загружает настоящий следующий этаж через {@link RunFactory}. */
+    public TurnProcessor() {
+        this(new RunFactory());
+    }
+
     public TurnProcessor(FloorTransition floorTransition) {
         this.floorTransition = Objects.requireNonNull(floorTransition, "floorTransition");
     }
