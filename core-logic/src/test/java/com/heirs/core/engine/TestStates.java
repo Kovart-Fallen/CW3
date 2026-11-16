@@ -76,7 +76,7 @@ final class TestStates {
     static RunState state(
             DungeonLevel level, Hero hero, List<Enemy> enemies, List<GoldPile> goldPiles) {
         return new RunState(
-                level, hero, enemies, goldPiles, RUN_SEED, 1, new GameRandom(RUN_SEED), 0, 0, false);
+                level, hero, enemies, goldPiles, RUN_SEED, 1, new GameRandom(RUN_SEED), 0, 0, 0, false);
     }
 
     static RunState state(
@@ -97,6 +97,7 @@ final class TestStates {
                 new GameRandom(RUN_SEED),
                 turn,
                 gold,
+                0,
                 finished);
     }
 }

@@ -37,6 +37,7 @@ public final class RunState {
     private int depth;
     private long turn;
     private int gold;
+    private int kills;
     private boolean finished;
 
     RunState(
@@ -49,6 +50,7 @@ public final class RunState {
             GameRandom random,
             long turn,
             int gold,
+            int kills,
             boolean finished) {
         this.level = Objects.requireNonNull(level, "level");
         this.hero = Objects.requireNonNull(hero, "hero");
@@ -59,6 +61,7 @@ public final class RunState {
         this.random = Objects.requireNonNull(random, "random");
         this.turn = turn;
         this.gold = gold;
+        this.kills = kills;
         this.finished = finished;
     }
 
@@ -111,6 +114,11 @@ public final class RunState {
         return gold;
     }
 
+    /** Число убитых врагов за забег (для итогов, FR-HRS-01). */
+    public int kills() {
+        return kills;
+    }
+
     /** Забег завершён: герой погиб или игра явно остановлена. */
     public boolean isFinished() {
         return finished || !hero.isAlive();
@@ -141,6 +149,10 @@ public final class RunState {
 
     void addGold(int amount) {
         gold += amount;
+    }
+
+    void recordKill() {
+        kills++;
     }
 
     void incrementTurn() {
@@ -204,6 +216,7 @@ public final class RunState {
         append(sb, "floorSeed", level.seed());
         append(sb, "turn", turn);
         append(sb, "gold", gold);
+        append(sb, "kills", kills);
         append(sb, "finished", finished);
         append(sb, "randomState", random.state());
 

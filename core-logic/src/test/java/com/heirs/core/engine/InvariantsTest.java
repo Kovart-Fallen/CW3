@@ -112,6 +112,7 @@ class InvariantsTest {
                 new GameRandom(1),
                 0L,
                 0,
+                0,
                 false);
         RunState negativeGold = new RunState(
                 TestStates.level(1),
@@ -123,6 +124,7 @@ class InvariantsTest {
                 new GameRandom(1),
                 0L,
                 -1,
+                0,
                 false);
         Hero cooling = new Hero(
                 "Тест", HeroClass.WARRIOR, Ability.DASH, TestStates.START,
@@ -213,6 +215,7 @@ class InvariantsTest {
                 new GameRandom(1),
                 0L,
                 -1,
+                0,
                 false);
 
         assertThatThrownBy(() -> Invariants.check(state))

@@ -116,6 +116,7 @@ class RunFactoryTest {
                 started.random(),
                 17L,
                 40,
+                2,
                 false);
 
         factory.enterFloor(state, 2);

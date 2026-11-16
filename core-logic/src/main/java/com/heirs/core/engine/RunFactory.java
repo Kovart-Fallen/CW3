@@ -73,6 +73,7 @@ public final class RunFactory implements FloorTransition {
                 turnRandom(runSeed, depth),
                 0L,
                 0,
+                0,
                 false);
         Invariants.check(state);
         return state;

@@ -6,8 +6,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.Align;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.meta.Heir;
-import com.heirs.core.meta.HeirGenerator;
-import com.heirs.core.rng.GameRandom;
 import com.heirs.game.HeirsGame;
 import com.heirs.game.ui.Labels;
 import java.util.List;
@@ -19,16 +17,17 @@ public final class HeirSelectScreen extends BaseScreen {
 
     public HeirSelectScreen(HeirsGame game) {
         super(game, 640, 360);
-        GameRandom rnd = GameRandom.derive(ctx.meta.masterSeed(), "heirs", ctx.meta.generation());
-        offer = new HeirGenerator().generate(rnd, ctx.meta.heirChoices(ctx.balance));
+        offer = ctx.session.heirOffers();
+        if (offer.isEmpty()) {
+            throw new IllegalStateException("heir selection requires a generated offer");
+        }
     }
 
     @Override
     public void render(float delta) {
         for (int i = 0; i < offer.size(); i++) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
-                ctx.meta.setHeir(offer.get(i));
-                ctx.meta.advanceGeneration();
+                ctx.session.chooseHeir(i);
                 game.goTo(GamePhase.HUB);
                 return;
             }

@@ -24,7 +24,7 @@ class RunStateTest {
         GoldPile gold = new GoldPile(new Point(5, 5), 5);
 
         RunState state = new RunState(
-                level, hero, List.of(enemy), List.of(gold), 99L, 4, new GameRandom(7), 12L, 25, false);
+                level, hero, List.of(enemy), List.of(gold), 99L, 4, new GameRandom(7), 12L, 25, 3, false);
 
         assertThat(state.runSeed()).isEqualTo(99L);
         assertThat(state.level()).isSameAs(level);
@@ -34,6 +34,7 @@ class RunStateTest {
         assertThat(state.hero()).isSameAs(hero);
         assertThat(state.turn()).isEqualTo(12L);
         assertThat(state.gold()).isEqualTo(25);
+        assertThat(state.kills()).isEqualTo(3);
         assertThat(state.isFinished()).isFalse();
         assertThat(state.enemies()).containsExactly(enemy);
         assertThat(state.goldPiles()).containsExactly(gold);

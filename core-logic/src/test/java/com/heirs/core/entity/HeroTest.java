@@ -250,6 +250,19 @@ class HeroTest {
         assertThat(hero.gainXp(25)).containsExactly(2);
         assertThat(hero.level()).isEqualTo(2);
         assertThat(hero.xp()).isEqualTo(15);
+        assertThat(hero.totalXp()).isEqualTo(25);
+    }
+
+    @Test
+    void totalXp_sumsPassedThresholdsAndRemainder() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.DASH), new Point(1, 1));
+
+        assertThat(hero.totalXp()).isZero();
+        hero.gainXp(60);
+        assertThat(hero.level()).isEqualTo(4);
+        assertThat(hero.totalXp()).isEqualTo(60);
+        hero.gainXp(5);
+        assertThat(hero.totalXp()).isEqualTo(65);
     }
 
     @Test
