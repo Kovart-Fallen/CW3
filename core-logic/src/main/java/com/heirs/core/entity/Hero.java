@@ -4,12 +4,16 @@ import com.heirs.core.dungeon.Point;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
+import com.heirs.core.meta.MetaProgress;
+import com.heirs.core.meta.UpgradeType;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Герой текущего забега. Характеристики складываются из класса, улучшений мета-прогресса
- * и бонусов уровней (ТЗ, раздел 6.5). На этапе 2 создаётся из {@link Heir} с базовыми
- * характеристиками класса.
+ * и бонусов уровней (ТЗ, раздел 6.5): конструктор из {@link Heir} даёт базовые значения класса,
+ * {@link #fromMeta} добавляет купленные улучшения, {@link #gainXp(int)} — бонусы уровней забега.
  *
  * <p>Идентификатор героя всегда {@value #ID}; идентификаторы врагов начинаются с 1,
  * поэтому порядок ходов врагов по возрастанию id отделяет их от героя.
@@ -43,6 +47,33 @@ public final class Hero {
                 heir.heroClass().baseHp(),
                 heir.heroClass().baseAtk(),
                 heir.heroClass().baseDef(),
+                1,
+                0,
+                0);
+    }
+
+    /**
+     * Создаёт героя с характеристиками класса и купленными улучшениями мета-прогресса
+     * (ТЗ, раздел 6.5). Бонусы уровней забега начисляются позже через {@link #gainXp(int)}.
+     */
+    public static Hero fromMeta(Heir heir, Point position, MetaProgress meta) {
+        Objects.requireNonNull(heir, "heir");
+        Objects.requireNonNull(meta, "meta");
+        int maxHp = heir.heroClass().baseHp()
+                + meta.level(UpgradeType.HP) * UpgradeType.HP.effectPerLevel();
+        int atk = heir.heroClass().baseAtk()
+                + meta.level(UpgradeType.ATK) * UpgradeType.ATK.effectPerLevel();
+        int def = heir.heroClass().baseDef()
+                + meta.level(UpgradeType.DEF) * UpgradeType.DEF.effectPerLevel();
+        return new Hero(
+                heir.name(),
+                heir.heroClass(),
+                heir.ability(),
+                position,
+                maxHp,
+                maxHp,
+                atk,
+                def,
                 1,
                 0,
                 0);
@@ -194,5 +225,33 @@ public final class Hero {
     /** Порог следующего уровня для текущего уровня героя. */
     public int xpToNext() {
         return xpToNext(level);
+    }
+
+    /**
+     * Начисляет опыт и повышает уровень столько раз, сколько позволяет сумма (ТЗ, 6.6).
+     * Излишек переносится на следующий уровень. За новый уровень: {@code maxHP += 5},
+     * {@code HP += 5} (не выше максимума), {@code ATK += 1}; на чётном уровне ещё {@code DEF += 1}.
+     *
+     * @return новые уровни в порядке повышения; пустой список, если уровня не хватило
+     */
+    public List<Integer> gainXp(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("xp amount must be >= 0: " + amount);
+        }
+        List<Integer> newLevels = new ArrayList<>();
+        long total = (long) xp + amount;
+        while (total >= xpToNext(level)) {
+            total -= xpToNext(level);
+            level++;
+            maxHp += 5;
+            hp = Math.min(maxHp, hp + 5);
+            atk += 1;
+            if (level % 2 == 0) {
+                def += 1;
+            }
+            newLevels.add(level);
+        }
+        xp = (int) total;
+        return List.copyOf(newLevels);
     }
 }

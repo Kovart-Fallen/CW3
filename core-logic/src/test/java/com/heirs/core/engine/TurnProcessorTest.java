@@ -8,6 +8,9 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
+import com.heirs.core.meta.HeroClass;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -100,6 +103,85 @@ class TurnProcessorTest {
                 new GameEvent.Died(1));
         assertThat(state.enemies()).isEmpty();
         assertThat(state.hero().hp()).isEqualTo(30);
+    }
+
+    @Test
+    void enemyDeath_awardsXp_andEmitsLevelUpAfterDied() {
+        Hero hero = new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(2, 2),
+                30, 30, 10, 2, 1, 9, 0);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2));
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+
+        TurnResult result = TestStates.processor().apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events()).containsExactly(
+                new GameEvent.Attacked(0, 1),
+                new GameEvent.Damaged(1, 10, 0),
+                new GameEvent.Died(1),
+                new GameEvent.LevelUp(0, 2));
+        assertThat(hero.level()).isEqualTo(2);
+        assertThat(hero.xp()).isEqualTo(3);
+        assertThat(hero.maxHp()).isEqualTo(35);
+        assertThat(hero.hp()).isEqualTo(35);
+        assertThat(hero.atk()).isEqualTo(11);
+        assertThat(hero.def()).isEqualTo(3);
+    }
+
+    @Test
+    void enemyDeath_belowThreshold_awardsXpWithoutLevelUp() {
+        Hero hero = new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(2, 2),
+                30, 30, 10, 2, 1, 5, 0);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2));
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+
+        TurnResult result = TestStates.processor().apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events()).noneMatch(GameEvent.LevelUp.class::isInstance);
+        assertThat(hero.level()).isEqualTo(1);
+        assertThat(hero.xp()).isEqualTo(9);
+    }
+
+    @Test
+    void playerAttack_withGuaranteedCrit_dealsDoubleDamage() {
+        Hero hero = TestStates.hero(new Point(2, 2), 30, 30, 10, 2);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+        BalanceConfig alwaysCrit = new BalanceConfig(1.0, 3, 1.0, 2, 0);
+        TurnProcessor processor = TestStates.processor(
+                (s, depth) -> {
+                    throw new AssertionError("unexpected descend");
+                },
+                alwaysCrit);
+
+        TurnResult result = processor.apply(state, new Command.Move(Direction.EAST));
+
+        assertThat(result.events().get(1)).isEqualTo(new GameEvent.Damaged(1, 20, 80));
+        assertThat(result.events().get(3)).isEqualTo(new GameEvent.Damaged(0, 2, 28));
+    }
+
+    @Test
+    void playerAttack_withVariance_staysWithinPlusMinusOne() {
+        Hero hero = TestStates.hero(new Point(2, 2), 30, 30, 10, 2);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        RunState state = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS), hero, List.of(rat), List.of());
+        BalanceConfig noCritWithVariance = new BalanceConfig(1.0, 3, 0.0, 2, 1);
+
+        TurnResult result = TestStates.processor(
+                        (s, depth) -> {
+                            throw new AssertionError("unexpected descend");
+                        },
+                        noCritWithVariance)
+                .apply(state, new Command.Move(Direction.EAST));
+
+        GameEvent.Damaged enemyDamage = (GameEvent.Damaged) result.events().get(1);
+        assertThat(enemyDamage.amount()).isBetween(9, 11);
+        assertThat(enemyDamage.remainingHp()).isEqualTo(100 - enemyDamage.amount());
     }
 
     @Test
@@ -202,6 +284,41 @@ class TurnProcessorTest {
                 new GameEvent.PlayerDied());
         assertThat(state.isFinished()).isTrue();
         assertThat(state.turn()).isEqualTo(1);
+    }
+
+    @Test
+    void heroDies_whenHpReachesExactlyZero_andSurvivesAtOne() {
+        Hero atTwo = TestStates.hero(new Point(2, 2), 30, 2, 5, 2);
+        Enemy exact = new Enemy(1, EnemyType.RAT, new Point(3, 2), 6, 6, 4, 0);
+        RunState dies = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS),
+                atTwo,
+                List.of(exact),
+                List.of());
+
+        TurnResult deathResult = TestStates.processor().apply(dies, new Command.Wait());
+
+        assertThat(dies.hero().hp()).isZero();
+        assertThat(dies.isFinished()).isTrue();
+        assertThat(deathResult.events()).containsExactly(
+                new GameEvent.Attacked(1, 0),
+                new GameEvent.Damaged(0, 2, 0),
+                new GameEvent.Died(0),
+                new GameEvent.PlayerDied());
+
+        Hero atThree = TestStates.hero(new Point(2, 2), 30, 3, 5, 2);
+        Enemy almost = new Enemy(1, EnemyType.RAT, new Point(3, 2), 6, 6, 4, 0);
+        RunState survives = TestStates.state(
+                TestStates.level(1, new Point(2, 2), TestStates.STAIRS),
+                atThree,
+                List.of(almost),
+                List.of());
+
+        TurnResult surviveResult = TestStates.processor().apply(survives, new Command.Wait());
+
+        assertThat(survives.hero().hp()).isEqualTo(1);
+        assertThat(survives.isFinished()).isFalse();
+        assertThat(surviveResult.events()).noneMatch(GameEvent.PlayerDied.class::isInstance);
     }
 
     @Test

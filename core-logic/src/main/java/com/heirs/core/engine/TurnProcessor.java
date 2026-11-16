@@ -1,10 +1,13 @@
 package com.heirs.core.engine;
 
+import com.heirs.core.combat.Combat;
+import com.heirs.core.combat.DamageRoll;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
+import com.heirs.core.meta.BalanceConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -15,21 +18,28 @@ import java.util.Optional;
  * Обработчик одного хода (ТЗ, FR-TRN-01..03): сначала действует игрок, затем по возрастанию id
  * действуют враги. Недопустимая команда не тратит ход и не даёт врагам хода.
  *
- * <p>На этапе 2 у врагов есть только ближняя атака соседней клетки; перемещение и полноценное
- * поведение по типам добавляются на этапе 4. Урон на этапе 2 считается без ГСЧ
- * ({@code max(1, ATK − DEF)}); формула с разбросом и критом — этап 3.
+ * <p>Урон считается по формуле раздела 6.1 с разбросом и критом ({@link Combat}); за убитого
+ * врага герой получает опыт и может повысить уровень (раздел 6.6). Враги пока только атакуют
+ * с соседней клетки, их перемещение и поведение по типам — этап 4.
  */
 public final class TurnProcessor {
 
     private final FloorTransition floorTransition;
+    private final BalanceConfig balance;
 
     /** Рабочий обработчик: спуск загружает настоящий следующий этаж через {@link RunFactory}. */
     public TurnProcessor() {
-        this(new RunFactory());
+        this(new RunFactory(), BalanceConfig.defaults());
     }
 
     public TurnProcessor(FloorTransition floorTransition) {
+        this(floorTransition, BalanceConfig.defaults());
+    }
+
+    /** Обработчик с явными параметрами боя; используется тестами граничных значений. */
+    public TurnProcessor(FloorTransition floorTransition, BalanceConfig balance) {
         this.floorTransition = Objects.requireNonNull(floorTransition, "floorTransition");
+        this.balance = Objects.requireNonNull(balance, "balance");
     }
 
     /**
@@ -76,7 +86,7 @@ public final class TurnProcessor {
         return new TurnResult(events, true);
     }
 
-    private static boolean applyMove(RunState state, Direction direction, List<GameEvent> events) {
+    private boolean applyMove(RunState state, Direction direction, List<GameEvent> events) {
         Hero hero = state.hero();
         Point target = direction.apply(hero.position());
         if (!state.grid().inBounds(target) || !state.grid().isWalkable(target)) {
@@ -103,15 +113,18 @@ public final class TurnProcessor {
         return true;
     }
 
-    private static void attackEnemy(
+    private void attackEnemy(
             RunState state, Hero hero, Enemy enemy, List<GameEvent> events) {
-        int damage = damage(hero.atk(), enemy.def());
+        DamageRoll roll = Combat.roll(hero.atk(), enemy.def(), state.random(), balance);
         events.add(new GameEvent.Attacked(hero.id(), enemy.id()));
-        enemy.damage(damage);
-        events.add(new GameEvent.Damaged(enemy.id(), damage, enemy.hp()));
+        enemy.damage(roll.damage());
+        events.add(new GameEvent.Damaged(enemy.id(), roll.damage(), enemy.hp()));
         if (!enemy.isAlive()) {
             state.removeEnemy(enemy);
             events.add(new GameEvent.Died(enemy.id()));
+            for (int newLevel : hero.gainXp(enemy.type().baseXp())) {
+                events.add(new GameEvent.LevelUp(hero.id(), newLevel));
+            }
         }
     }
 
@@ -128,7 +141,7 @@ public final class TurnProcessor {
         return true;
     }
 
-    private static void enemyTurns(RunState state, List<GameEvent> events) {
+    private void enemyTurns(RunState state, List<GameEvent> events) {
         Hero hero = state.hero();
         List<Enemy> order = state.enemies().stream()
                 .filter(Enemy::isAlive)
@@ -142,10 +155,10 @@ public final class TurnProcessor {
             if (enemy.position().manhattan(hero.position()) != 1) {
                 continue;
             }
-            int damage = damage(enemy.atk(), hero.def());
+            DamageRoll roll = Combat.roll(enemy.atk(), hero.def(), state.random(), balance);
             events.add(new GameEvent.Attacked(enemy.id(), hero.id()));
-            hero.damage(damage);
-            events.add(new GameEvent.Damaged(hero.id(), damage, hero.hp()));
+            hero.damage(roll.damage());
+            events.add(new GameEvent.Damaged(hero.id(), roll.damage(), hero.hp()));
             if (!hero.isAlive()) {
                 events.add(new GameEvent.Died(hero.id()));
                 events.add(new GameEvent.PlayerDied());
@@ -153,10 +166,5 @@ public final class TurnProcessor {
                 break;
             }
         }
-    }
-
-    /** Урон этапа 2: без разброса и крита, минимум 1 (полная формула — этап 3). */
-    private static int damage(int atk, int def) {
-        return Math.max(1, atk - def);
     }
 }

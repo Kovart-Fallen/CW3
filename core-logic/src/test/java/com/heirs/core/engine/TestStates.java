@@ -9,6 +9,7 @@ import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
 import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.core.rng.GameRandom;
@@ -23,6 +24,9 @@ final class TestStates {
     static final Point STAIRS = new Point(8, 6);
     static final Heir HEIR = new Heir("Тест", HeroClass.WARRIOR, Ability.DASH);
     static final long RUN_SEED = 42L;
+
+    /** Бой без ГСЧ: удобно проверять точные значения урона и порядок событий. */
+    static final BalanceConfig FIXED_COMBAT = new BalanceConfig(1.0, 3, 0.0, 2, 0);
 
     private TestStates() {
     }
@@ -52,13 +56,17 @@ final class TestStates {
     }
 
     static TurnProcessor processor() {
-        return new TurnProcessor((state, depth) -> {
+        return processor((state, depth) -> {
             throw new AssertionError("unexpected descend to depth " + depth);
         });
     }
 
     static TurnProcessor processor(FloorTransition transition) {
-        return new TurnProcessor(transition);
+        return processor(transition, FIXED_COMBAT);
+    }
+
+    static TurnProcessor processor(FloorTransition transition, BalanceConfig balance) {
+        return new TurnProcessor(transition, balance);
     }
 
     static RunState state() {
