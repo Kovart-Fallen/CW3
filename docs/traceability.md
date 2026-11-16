@@ -11,6 +11,9 @@
 | FR-TRN-01 | TurnProcessorTest.enemyTurns_runInAscendingIdOrder, invalidMove_doesNotGiveAdjacentEnemiesATurn, heroDeath_endsRun_andLaterEnemiesDoNotAct, finishedRun_rejectsEveryCommandWithoutChangingState; RunIntegrationTest.run_canBeCompletedByCommands_andReplaysDeterministically | Авто: unit + интеграционный прогон |
 | FR-TRN-02 | TurnProcessorTest.moveToFreeCell_movesHeroAndConsumesTurn, movingOntoGold_picksItUpAutomatically, wait_consumesTurn_withoutEvents; CommandTest; DirectionTest | Авто: unit |
 | FR-TRN-03 | TurnProcessorTest.moveIntoEnemy_attacksWithoutMoving_andThenEnemyRetaliates, attackThatKillsEnemy_emitsDied_removesEnemy_andSkipsItsTurn, damage_hasMinimumOne_evenAgainstHighDefence | Авто: unit |
+| FR-CMB-01 | CombatTest.damageFor_*, roll_consumesVarianceThenCrit_inThatOrder, roll_withZeroCritChance_neverCrits_andWithOne_alwaysCrits; TurnProcessorTest.playerAttack_withGuaranteedCrit_dealsDoubleDamage, playerAttack_withVariance_staysWithinPlusMinusOne, damage_hasMinimumOne_evenAgainstHighDefence; BalanceConfigTest | Авто: unit + границы |
+| FR-CMB-02 | HeroTest.damage_atExactHp_reachesZeroAndKills, damage_aboveHp_isClampedToZero; TurnProcessorTest.heroDies_whenHpReachesExactlyZero_andSurvivesAtOne, heroDeath_endsRun_andLaterEnemiesDoNotAct, attackThatKillsEnemy_emitsDied_removesEnemy_andSkipsItsTurn | Авто: unit |
+| FR-CMB-03 | HeroTest.gainXp_exactlyThreshold_levelsUp_andResetsXp, gainXp_oneBelowThreshold_doesNotLevel, gainXp_canRaiseSeveralLevelsAtOnce_withAllBonuses, gainXp_carriesExcessToNextLevel, gainXp_healsFiveButNeverAboveMaxHp; TurnProcessorTest.enemyDeath_awardsXp_andEmitsLevelUpAfterDied, enemyDeath_belowThreshold_awardsXpWithoutLevelUp; HeroTest.fromMeta_andGainXp_combineMetaAndRunLevelBonuses | Авто: unit + границы |
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest | Авто (логика карты); экран — этап 9 |
 | FR-DLG-05 | DialogueValidatorTest | Авто (структура); контентные тесты на assets — этап 8 |
@@ -18,5 +21,5 @@
 | FR-HRS-03 | HeirGeneratorTest | Авто, есть в каркасе |
 | FR-MET-01, FR-MET-02 | MetaProgressTest.purchase_*, costs_growLinearlyWithLevel | Авто, есть в каркасе |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
-| NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest | Авто, есть в каркасе и на этапе 2 |
+| NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, CombatTest.roll_consumesVarianceThenCrit_inThatOrder | Авто, есть в каркасе и на этапах 2–3 |
 | Остальные FR | — | Появятся на этапах 3–10 |
