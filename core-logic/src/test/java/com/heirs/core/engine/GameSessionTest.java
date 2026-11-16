@@ -256,6 +256,26 @@ class GameSessionTest {
     }
 
     @Test
+    void purchasedUpgrades_surviveHeirCycle_andApplyToNextHero() {
+        MetaProgress meta = meta(56L);
+        meta.depositRunGold(10_000, BalanceConfig.defaults());
+        meta.purchase(UpgradeType.ATK);
+        meta.purchase(UpgradeType.HP);
+        GameSession session = session(meta);
+        session.transition(GamePhase.HUB);
+        session.startRun();
+        session.finishRun();
+        session.openHeirSelection();
+        session.chooseHeir(0);
+
+        RunState next = session.startRun();
+        Heir chosen = meta.heir();
+
+        assertThat(next.hero().atk()).isEqualTo(chosen.heroClass().baseAtk() + 1);
+        assertThat(next.hero().maxHp()).isEqualTo(chosen.heroClass().baseHp() + 5);
+    }
+
+    @Test
     void purchasedUpgrades_applyToNextHeroThroughSession() {
         MetaProgress meta = meta(55L);
         meta.depositRunGold(10_000, BalanceConfig.defaults());
