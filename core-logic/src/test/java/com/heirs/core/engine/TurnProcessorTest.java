@@ -252,14 +252,14 @@ class TurnProcessorTest {
     }
 
     @Test
-    void enemiesOutOfMeleeRange_doNotAct() {
-        Enemy far = new Enemy(1, EnemyType.RAT, new Point(6, 6));
+    void enemiesOutsideAggroRange_doNotAct() {
+        Enemy far = new Enemy(1, EnemyType.RAT, new Point(8, 6));
         RunState state = combatState(List.of(far), List.of());
 
         TurnResult result = TestStates.processor().apply(state, new Command.Wait());
 
         assertThat(result.events()).isEmpty();
-        assertThat(far.position()).isEqualTo(new Point(6, 6));
+        assertThat(far.position()).isEqualTo(new Point(8, 6));
         assertThat(state.hero().hp()).isEqualTo(30);
     }
 

@@ -2,12 +2,15 @@ package com.heirs.core.engine;
 
 import com.heirs.core.combat.Combat;
 import com.heirs.core.combat.DamageRoll;
+import com.heirs.core.dungeon.GridPaths;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
+import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
 import com.heirs.core.meta.BalanceConfig;
+import com.heirs.core.pathfinding.Pathfinder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,8 +22,10 @@ import java.util.Optional;
  * действуют враги. Недопустимая команда не тратит ход и не даёт врагам хода.
  *
  * <p>Урон считается по формуле раздела 6.1 с разбросом и критом ({@link Combat}); за убитого
- * врага герой получает опыт и может повысить уровень (раздел 6.6). Враги пока только атакуют
- * с соседней клетки, их перемещение и поведение по типам — этап 4.
+ * врага герой получает опыт и может повысить уровень (раздел 6.6). Враги действуют по типу
+ * (раздел 6.4): RAT преследует в радиусе агро, SKELETON патрулирует вне радиуса, GOBLIN
+ * убегает при HP ниже 30% и преследует иначе. Шаг делается по A*, занятые клетки и стены
+ * недоступны; за ход враг либо перемещается, либо атакует.
  */
 public final class TurnProcessor {
 
@@ -152,19 +157,107 @@ public final class TurnProcessor {
             if (state.isFinished()) {
                 break;
             }
-            if (enemy.position().manhattan(hero.position()) != 1) {
+            takeEnemyTurn(state, enemy, events);
+        }
+    }
+
+    private void takeEnemyTurn(RunState state, Enemy enemy, List<GameEvent> events) {
+        Hero hero = state.hero();
+        if (enemy.type() == EnemyType.GOBLIN && isFleeing(enemy)) {
+            flee(state, enemy, events);
+            return;
+        }
+        if (enemy.position().manhattan(hero.position()) == 1) {
+            attackHero(state, enemy, events);
+            return;
+        }
+        Optional<List<Point>> path =
+                Pathfinder.findPath(state.grid(), enemy.position(), hero.position());
+        boolean inAggro = path.isPresent()
+                && path.get().size() <= enemy.type().aggroRange();
+        if (enemy.type() == EnemyType.SKELETON && !inAggro) {
+            patrol(state, enemy, events);
+        } else if (inAggro) {
+            step(state, enemy, path.get().get(0), events);
+        }
+    }
+
+    private void attackHero(RunState state, Enemy enemy, List<GameEvent> events) {
+        Hero hero = state.hero();
+        DamageRoll roll = Combat.roll(enemy.atk(), hero.def(), state.random(), balance);
+        events.add(new GameEvent.Attacked(enemy.id(), hero.id()));
+        hero.damage(roll.damage());
+        events.add(new GameEvent.Damaged(hero.id(), roll.damage(), hero.hp()));
+        if (!hero.isAlive()) {
+            events.add(new GameEvent.Died(hero.id()));
+            events.add(new GameEvent.PlayerDied());
+            state.markFinished();
+        }
+    }
+
+    /** Трус бежит при HP строго ниже 30% максимума (ТЗ, 6.4). */
+    private static boolean isFleeing(Enemy enemy) {
+        return (long) enemy.hp() * 10 < (long) enemy.maxHp() * 3;
+    }
+
+    /** Патруль: случайный свободный соседний шаг, если герой вне радиуса агро. */
+    private void patrol(RunState state, Enemy enemy, List<GameEvent> events) {
+        List<Point> candidates = freeNeighbours(state, enemy);
+        if (!candidates.isEmpty()) {
+            step(state, enemy, state.random().pick(candidates), events);
+        }
+    }
+
+    /** Отступление: свободный сосед с наибольшим расстоянием BFS до героя; при равенстве — первый. */
+    private static void flee(RunState state, Enemy enemy, List<GameEvent> events) {
+        int[][] distance = GridPaths.bfsDistances(state.grid(), state.hero().position());
+        Point best = null;
+        int bestDistance = Integer.MIN_VALUE;
+        for (Point candidate : enemy.position().neighbors4()) {
+            if (!isFreeForEnemy(state, enemy, candidate)) {
                 continue;
             }
-            DamageRoll roll = Combat.roll(enemy.atk(), hero.def(), state.random(), balance);
-            events.add(new GameEvent.Attacked(enemy.id(), hero.id()));
-            hero.damage(roll.damage());
-            events.add(new GameEvent.Damaged(hero.id(), roll.damage(), hero.hp()));
-            if (!hero.isAlive()) {
-                events.add(new GameEvent.Died(hero.id()));
-                events.add(new GameEvent.PlayerDied());
-                state.markFinished();
-                break;
+            int value = distance[candidate.y()][candidate.x()];
+            if (best == null || value > bestDistance) {
+                best = candidate;
+                bestDistance = value;
             }
         }
+        if (best != null) {
+            step(state, enemy, best, events);
+        }
+    }
+
+    private static List<Point> freeNeighbours(RunState state, Enemy enemy) {
+        List<Point> candidates = new ArrayList<>(4);
+        for (Point neighbour : enemy.position().neighbors4()) {
+            if (isFreeForEnemy(state, enemy, neighbour)) {
+                candidates.add(neighbour);
+            }
+        }
+        return candidates;
+    }
+
+    private static void step(RunState state, Enemy enemy, Point target, List<GameEvent> events) {
+        if (!isFreeForEnemy(state, enemy, target)) {
+            return;
+        }
+        Point from = enemy.position();
+        enemy.moveTo(target);
+        events.add(new GameEvent.Moved(enemy.id(), from, target));
+    }
+
+    /** Клетка проходима и не занята живым героем или другим живым врагом (FR-AI-05). */
+    private static boolean isFreeForEnemy(RunState state, Enemy moving, Point target) {
+        if (!state.grid().isWalkable(target)) {
+            return false;
+        }
+        Hero hero = state.hero();
+        if (hero.isAlive() && hero.position().equals(target)) {
+            return false;
+        }
+        return state.enemies().stream()
+                .filter(other -> other != moving && other.isAlive())
+                .noneMatch(other -> other.position().equals(target));
     }
 }
