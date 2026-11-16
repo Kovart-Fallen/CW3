@@ -1,0 +1,98 @@
+package com.heirs.core.engine;
+
+import com.heirs.core.dungeon.DungeonGenerator;
+import com.heirs.core.dungeon.DungeonLevel;
+import com.heirs.core.dungeon.DungeonParams;
+import com.heirs.core.entity.Enemy;
+import com.heirs.core.entity.GoldPile;
+import com.heirs.core.entity.Hero;
+import com.heirs.core.meta.Heir;
+import com.heirs.core.rng.GameRandom;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Создаёт забег и загружает этажи (ТЗ, FR-DNG-04). Seed этажа выводится только из seed забега
+ * и глубины: {@code GameRandom.derive(runSeed, "floor", depth)}. В качестве long-seed
+ * используется состояние этого производного генератора; отдельный поток
+ * {@code derive(runSeed, "turn", depth)} отдаётся игровому ГСЧ состояния.
+ *
+ * <p>Наполнение этажа врагами и золотом появляется на этапе 4; на этапе 2 фабрика создаёт
+ * пустой этаж, но сохраняет все точки расширения.
+ */
+public final class RunFactory implements FloorTransition {
+
+    private final DungeonGenerator generator;
+
+    public RunFactory() {
+        this(new DungeonGenerator());
+    }
+
+    public RunFactory(DungeonGenerator generator) {
+        this.generator = Objects.requireNonNull(generator, "generator");
+    }
+
+    /**
+     * Seed этажа. {@link GameRandom#derive(long, String, long)} возвращает генератор; его
+     * начальное состояние и есть детерминированный seed, из которого генерируется сетка.
+     */
+    public static long floorSeed(long runSeed, int depth) {
+        if (depth < 1) {
+            throw new IllegalArgumentException("depth must be >= 1: " + depth);
+        }
+        return GameRandom.derive(runSeed, "floor", depth).state();
+    }
+
+    /** Создаёт новый забег на глубине 1 с героем в стартовой клетке. */
+    public RunState startRun(long runSeed, Heir heir) {
+        Objects.requireNonNull(heir, "heir");
+        int depth = 1;
+        DungeonLevel level = generateFloor(runSeed, depth);
+        Hero hero = new Hero(heir, level.start());
+        RunState state = new RunState(
+                level,
+                hero,
+                List.of(),
+                List.of(),
+                runSeed,
+                depth,
+                turnRandom(runSeed, depth),
+                0L,
+                0,
+                false);
+        Invariants.check(state);
+        return state;
+    }
+
+    /**
+     * Загружает следующий этаж. Глубина обязана увеличиваться ровно на 1: спуск выполняет
+     * {@link TurnProcessor#apply} по команде {@link Command.Descend}.
+     */
+    @Override
+    public void enterFloor(RunState state, int newDepth) {
+        Objects.requireNonNull(state, "state");
+        if (newDepth < 1) {
+            throw new IllegalArgumentException("depth must be >= 1: " + newDepth);
+        }
+        if (newDepth != state.depth() + 1) {
+            throw new IllegalArgumentException(
+                    "next depth must be " + (state.depth() + 1) + ", got " + newDepth);
+        }
+        DungeonLevel level = generateFloor(state.runSeed(), newDepth);
+        state.replaceFloor(
+                level,
+                newDepth,
+                turnRandom(state.runSeed(), newDepth),
+                List.of(),
+                List.of());
+        Invariants.check(state);
+    }
+
+    private DungeonLevel generateFloor(long runSeed, int depth) {
+        return generator.generate(floorSeed(runSeed, depth), DungeonParams.forDepth(depth));
+    }
+
+    private static GameRandom turnRandom(long runSeed, int depth) {
+        return GameRandom.derive(runSeed, "turn", depth);
+    }
+}

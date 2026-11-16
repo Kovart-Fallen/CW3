@@ -27,7 +27,7 @@ Roguelite с процедурной генерацией подземелий и
 
 ## Состояние
 
-Этап 1 завершён: `./gradlew build` зелёный (2210 тестов), добавлены property-тесты jqwik (5 × 1000 попыток) и PIT. Baseline: строки 92,95%, ветви 84,74%, mutation score 80–81%, PIT 6 мин 25 с (`docs/metrics.md`). GitHub: 14 milestones, 73 issue, ветка `main` защищена обязательными CI-проверками. Следующий этап — 2 (движок забега).
+Этап 2 завершён: движок забега (`RunState`, sealed-команды и события, `TurnProcessor`, `RunFactory`, инварианты I1–I8, `stateHash`). `./gradlew build` зелёный (2320 тестов), забег проходится командами в `RunIntegrationTest` без графики и воспроизводится по seed. Метрики: строки 96,25%, ветви 87,50%, mutation score 85% (567 из 668), PIT 7 мин 27 с (`docs/metrics.md`). GitHub: 14 milestones, 73 issue, ветка `main` защищена обязательными CI-проверками. Следующий этап — 3 (бой и прогрессия).
 
 ## Лицензии ассетов
 Шрифт DejaVu Sans — см. `assets/fonts/LICENSE-DejaVu.txt`. Тайлсет `tiles.png` — плейсхолдер, созданный для проекта.

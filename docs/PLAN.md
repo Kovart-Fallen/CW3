@@ -45,17 +45,19 @@
 
 Игровая логика забега без графики. Требования: FR-TRN-01..03, FR-DNG-04.
 
-- [ ] Пакет entity: Hero, Enemy (тип, характеристики), GoldPile; пакет engine: RunState (сетка, сущности, глубина, runSeed, GameRandom, счётчик ходов).
-- [ ] Sealed-интерфейсы: Command (Move(Direction), Wait, Descend, UseAbility(Direction)) и GameEvent (Moved, Attacked, Damaged, Died, GoldPicked, Descended, LevelUp, PlayerDied).
-- [ ] TurnProcessor.apply(RunState, Command) → TurnResult(events, turnConsumed): ход игрока, затем ходы врагов по возрастанию id; недопустимая команда ход не тратит.
-- [ ] RunState.stateHash(): FNV-1a 64 бита по каноническому строковому представлению состояния.
-- [ ] RunFactory: создание забега и входа на этаж (seed этажа = GameRandom.derive(runSeed, "floor", depth)); класс Invariants.check(RunState) со списком из раздела 9.3.
+- [x] Пакет entity: Hero, Enemy (тип, характеристики), GoldPile; пакет engine: RunState (сетка, сущности, глубина, runSeed, GameRandom, счётчик ходов). — `Hero` (класс, HP/ATK/DEF, уровень, XP, перезарядка), `EnemyType`/`Enemy` (базовые характеристики и масштабирование по глубине), `GoldPile`; `RunState` хранит этаж, героя, врагов, золото, глубину, seed забега, ГСЧ, номер хода и золото забега.
+- [x] Sealed-интерфейсы: Command (Move(Direction), Wait, Descend, UseAbility(Direction)) и GameEvent (Moved, Attacked, Damaged, Died, GoldPicked, Descended, LevelUp, PlayerDied). — Обе иерархии закрыты; `Direction` фиксирует порядок «вверх, вправо, вниз, влево»; `TurnResult(events, turnConsumed)`.
+- [x] TurnProcessor.apply(RunState, Command) → TurnResult(events, turnConsumed): ход игрока, затем ходы врагов по возрастанию id; недопустимая команда ход не тратит. — Реализовано; на этапе 2 враги только атакуют с соседней клетки (перемещение — этап 4), урон без ГСЧ (формула — этап 3), `UseAbility` отвергается до этапа 5.
+- [x] RunState.stateHash(): FNV-1a 64 бита по каноническому строковому представлению состояния. — `canonicalForm()` с сортировкой врагов/золота и length-prefix строк; `stateHash()`, `stateHashHex()` (16 hex-цифр); состояние ГСЧ входит в хэш.
+- [x] RunFactory: создание забега и входа на этаж (seed этажа = GameRandom.derive(runSeed, "floor", depth)); класс Invariants.check(RunState) со списком из раздела 9.3. — `floorSeed()` берёт `state()` производного генератора; `RunFactory.startRun/enterFloor`, `Invariants.violations/check` для I1–I8. Этаж на этапе 2 пустой: враги и золото — этап 4.
 
 Тесты:
 
-- [ ] Движение: стена, граница, занятая клетка; Descend только на лестнице; depth растёт, seed этажа новый; одинаковые seed и команды дают одинаковый stateHash; Invariants проверяются после каждой команды в тестах.
+- [x] Движение: стена, граница, занятая клетка; Descend только на лестнице; depth растёт, seed этажа новый; одинаковые seed и команды дают одинаковый stateHash; Invariants проверяются после каждой команды в тестах. — `TurnProcessorTest`, `RunFactoryTest`, `RunStateHashTest`, `InvariantsTest`; `RunIntegrationTest` проходит 3 этажа командами и повторяет забег с тем же seed, сверяя хэш после каждой команды и вызывая `Invariants.check`.
 
 **Готово, когда:** Забег можно пройти командами в тесте без графики; тег v0.3.0.
+
+> Этап 2 закрыт 2026-11-16: `RunIntegrationTest` проходит 3 этажа командами без графики, replay по seed совпадает по `stateHash` после каждого хода. Сборка зелёная (2320 тестов), покрытие 96,25% строк / 87,50% ветвей, mutation score 85% (567 из 668), тег v0.3.0. Решения и границы заглушек — docs/decisions.md.
 
 ## Этап 3. Бой и прогрессия (MUST, тег v0.4.0)
 
