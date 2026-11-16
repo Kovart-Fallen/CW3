@@ -25,7 +25,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.LongSupplier;
 
 /**
  * JSON-хранилище мета-прогресса (ТЗ, раздел 7.3 и FR-SAV-01..05).
@@ -45,18 +44,11 @@ public final class JsonSaveRepository implements SaveRepository {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private final Path directory;
-    private final LongSupplier timeSource;
+    private final Clock clock;
 
     public JsonSaveRepository(Path directory, Clock clock) {
         this.directory = Objects.requireNonNull(directory, "directory");
-        Objects.requireNonNull(clock, "clock");
-        this.timeSource = clock::millis;
-    }
-
-    /** Тестовый конструктор: время как функция миллисекунд. */
-    JsonSaveRepository(Path directory, LongSupplier timeSource) {
-        this.directory = Objects.requireNonNull(directory, "directory");
-        this.timeSource = Objects.requireNonNull(timeSource, "timeSource");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Override
@@ -139,7 +131,7 @@ public final class JsonSaveRepository implements SaveRepository {
     }
 
     private Path quarantine(Path file) {
-        String base = FILE_NAME + ".corrupt-" + timeSource.getAsLong();
+        String base = FILE_NAME + ".corrupt-" + clock.millis();
         Path target = directory.resolve(base);
         int suffix = 1;
         while (Files.exists(target)) {
@@ -187,7 +179,9 @@ public final class JsonSaveRepository implements SaveRepository {
         if (dto.masterSeed == null
                 || dto.gold == null
                 || dto.generation == null
-                || dto.bestDepth == null) {
+                || dto.bestDepth == null
+                || dto.upgrades == null
+                || dto.flags == null) {
             throw new IllegalArgumentException("missing required fields");
         }
         if (dto.heir == null || dto.heir.name == null || dto.heir.name.isBlank()) {
@@ -204,28 +198,24 @@ public final class JsonSaveRepository implements SaveRepository {
         Heir heir = new Heir(dto.heir.name, heroClass, ability);
 
         Map<UpgradeType, Integer> levels = new EnumMap<>(UpgradeType.class);
-        if (dto.upgrades != null) {
-            for (Map.Entry<String, Integer> entry : dto.upgrades.entrySet()) {
-                if (entry.getKey() == null || entry.getValue() == null) {
-                    throw new IllegalArgumentException("invalid upgrade entry");
-                }
-                UpgradeType type;
-                try {
-                    type = UpgradeType.valueOf(entry.getKey());
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException("unknown upgrade: " + entry.getKey(), e);
-                }
-                levels.put(type, entry.getValue());
+        for (Map.Entry<String, Integer> entry : dto.upgrades.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                throw new IllegalArgumentException("invalid upgrade entry");
             }
+            UpgradeType type;
+            try {
+                type = UpgradeType.valueOf(entry.getKey());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("unknown upgrade: " + entry.getKey(), e);
+            }
+            levels.put(type, entry.getValue());
         }
         Set<String> flags = new TreeSet<>();
-        if (dto.flags != null) {
-            for (String flag : dto.flags) {
-                if (flag == null) {
-                    throw new IllegalArgumentException("flag must not be null");
-                }
-                flags.add(flag);
+        for (String flag : dto.flags) {
+            if (flag == null) {
+                throw new IllegalArgumentException("flag must not be null");
             }
+            flags.add(flag);
         }
         return MetaProgress.restore(
                 dto.masterSeed,

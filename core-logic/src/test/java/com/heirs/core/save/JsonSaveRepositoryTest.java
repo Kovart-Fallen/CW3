@@ -16,7 +16,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -155,6 +154,15 @@ class JsonSaveRepositoryTest {
         JsonSaveRepository repository = repository();
         repository.save(sample());
         rewriteSave("\"formatVersion\": 1,\n", "");
+
+        assertThatThrownBy(repository::load).isInstanceOf(SaveException.class);
+    }
+
+    @Test
+    void missingUpgradesOrFlags_isRejected() throws IOException {
+        JsonSaveRepository repository = repository();
+        repository.save(sample());
+        rewriteSave("\"flags\": [\n    \"met_keeper\"\n  ]", "\"flags\": null");
 
         assertThatThrownBy(repository::load).isInstanceOf(SaveException.class);
     }
