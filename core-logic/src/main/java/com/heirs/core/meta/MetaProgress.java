@@ -2,6 +2,7 @@ package com.heirs.core.meta;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -24,6 +25,54 @@ public final class MetaProgress {
         for (UpgradeType t : UpgradeType.values()) {
             levels.put(t, 0);
         }
+    }
+
+    /**
+     * Восстанавливает состояние из сохранения (ТЗ, раздел 7.3). Значения проверяются теми же
+     * правилами, что и при покупке; отсутствующие в карте улучшения считаются нулевыми.
+     */
+    public static MetaProgress restore(
+            long masterSeed,
+            int gold,
+            int generation,
+            int bestDepth,
+            Heir heir,
+            Map<UpgradeType, Integer> levels,
+            Set<String> flags) {
+        if (gold < 0) {
+            throw new IllegalArgumentException("gold must be >= 0: " + gold);
+        }
+        if (generation < 1) {
+            throw new IllegalArgumentException("generation must be >= 1: " + generation);
+        }
+        if (bestDepth < 0) {
+            throw new IllegalArgumentException("bestDepth must be >= 0: " + bestDepth);
+        }
+        Objects.requireNonNull(heir, "heir");
+        Objects.requireNonNull(levels, "levels");
+        Objects.requireNonNull(flags, "flags");
+
+        MetaProgress progress = new MetaProgress(masterSeed);
+        progress.gold = gold;
+        progress.generation = generation;
+        progress.bestDepth = bestDepth;
+        progress.heir = heir;
+        for (UpgradeType type : UpgradeType.values()) {
+            Integer value = levels.get(type);
+            int level = value == null ? 0 : value;
+            if (level < 0 || level > type.maxLevel()) {
+                throw new IllegalArgumentException(
+                        type + " level must be in [0, " + type.maxLevel() + "]: " + level);
+            }
+            progress.levels.put(type, level);
+        }
+        for (String flag : flags) {
+            if (flag == null) {
+                throw new IllegalArgumentException("flag must not be null");
+            }
+            progress.flags.add(flag);
+        }
+        return progress;
     }
 
     public long masterSeed() {

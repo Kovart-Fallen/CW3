@@ -19,4 +19,10 @@ public interface SaveRepository {
     Optional<MetaProgress> load();
 
     void save(MetaProgress progress);
+
+    /** Есть ли на диске основной файл сохранения (валидность проверяется при загрузке). */
+    boolean exists();
+
+    /** Сохраняет текущий основной файл как {@code meta.json.bak}; если файла нет — ничего. */
+    void backup();
 }
