@@ -3,6 +3,9 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
+# jqwik
+.jqwik-database
+
 # IDE
 .idea/
 *.iml
