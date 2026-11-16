@@ -23,7 +23,9 @@ Roguelite с процедурной генерацией подземелий и
 ```
 
 Тесты логики: `./gradlew :core-logic:test` (отчёт JaCoCo: `core-logic/build/reports/jacoco`).
-Мутационное тестирование: `./gradlew :core-logic:pitest` (около 11,5 минут, отчёт: `core-logic/build/reports/pitest`).
+Пороги покрытия проверяются в `./gradlew build` (`jacocoTestCoverageVerification`).
+Мутационное тестирование: `./gradlew :core-logic:pitest` (около 11 минут, отчёт: `core-logic/build/reports/pitest`; в CI — ручной workflow `mutation.yml`).
+Golden-реплеи: `core-logic/src/test/resources/replays/`; инструкция — `docs/test-plan.md`.
 
 ## Управление
 
@@ -39,7 +41,7 @@ Roguelite с процедурной генерацией подземелий и
 
 ## Состояние
 
-Этап 9 реализован: играбельные хаб и подземелье, движение, диалоги с покупками, портал, ввод команд, HUD с журналом последних 5 событий, пауза, CC0-спрайты. `./gradlew build` зелёный (3503 теста: 3491 core + 12 game). Метрики: ядро 96,56% строк / 89,05% ветвей, mutation score 91% (1032 из 1137; ядро не менялось с этапа 8, PIT 11 мин 27 с), `docs/metrics.md`. Ручной сценарий TC-002…TC-010 из `docs/test-cases.md` требует прогона на машине с графикой. GitHub: 14 milestones, 73 issue, ветка `main` защищена обязательными CI-проверками. Следующий этап — 10 (реплеи, fuzz и пороги).
+Этап 10 завершён: 5 golden-реплеев и проигрыватель, fuzz 20 × 10 000 команд с инвариантами, пороги JaCoCo в `build`, PIT 70 и workflow мутаций с artifact-отчётом. `./gradlew build` зелёный (3530 тестов: 3518 core + 12 game), сборка 1 мин 16 с. Метрики: ядро 96,24% строк / 88,28% ветвей, mutation score 93,5% (1095 из 1171), PIT 10 мин 47 с (`docs/metrics.md`). Ручной UI-сценарий TC-002…TC-010 всё ещё требует прогона на машине с графикой. GitHub: 14 milestones, 73 issue, ветка `main` защищена обязательными CI-проверками. Следующий этап — 11 (FOV, зелья, черты).
 
 ## Лицензии ассетов
 Тайлы, спрайты и карта — оригинальные CC0 1.0; DejaVu Sans — свободная лицензия DejaVu. Подробности: `docs/CREDITS.md`.

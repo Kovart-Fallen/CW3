@@ -178,16 +178,18 @@
 
 Регрессионная защита и фиксация качества тестов. Раздел 9.
 
-- [ ] Формат реплея (раздел 7.4), проигрыватель и 3–5 golden-реплеев в core-logic/src/test/resources/replays/; инструкция в docs/test-plan.md, как осознанно обновлять golden.
-- [ ] Fuzz: не менее 10 000 случайных команд на seed, не менее 20 seed; после каждой команды Invariants.check; seed печатается в сообщении об ошибке.
-- [ ] Включить jacocoTestCoverageVerification и порог PIT на значениях раздела 9.4; дописывать тесты на выживших мутантов.
-- [ ] Добавить workflow mutation.yml (ручной запуск) и сохранение отчётов как artifacts.
+- [x] Формат реплея (раздел 7.4), проигрыватель и 3–5 golden-реплеев в core-logic/src/test/resources/replays/; инструкция в docs/test-plan.md, как осознанно обновлять golden. — 5 файлов, `ReplayLoader`/`ReplayPlayer`, команды MOVE/WAIT/DESCEND/ABILITY; инструкция в `docs/test-plan.md`.
+- [x] Fuzz: не менее 10 000 случайных команд на seed, не менее 20 seed; после каждой команды Invariants.check; seed печатается в сообщении об ошибке. — `FuzzTest` (20 seed × 10 000 команд, отдельный `GameRandom`, перезапуск забега после смерти, seed и номер команды в AssertionError).
+- [x] Включить jacocoTestCoverageVerification и порог PIT на значениях раздела 9.4; дописывать тесты на выживших мутантов. — `core-logic/build.gradle`: строки ≥ 85%, ветви ≥ 80%, `check.dependsOn`; PIT `mutationThreshold = 70`; добавлены replay/тесты, поднявшие mutation score до 93,5%.
+- [x] Добавить workflow mutation.yml (ручной запуск) и сохранение отчётов как artifacts. — workflow `mutation.yml` с `workflow_dispatch`, таймаутом и artifact `pit-report`.
 
 Тесты:
 
-- [ ] Replay воспроизводится побитно; fuzz не нарушает инварианты; пороги метрик достигнуты.
+- [x] Replay воспроизводится побитно; fuzz не нарушает инварианты; пороги метрик достигнуты. — `ReplayTest.goldenReplays_areReproducible` (5 файлов, два прогона), `FuzzTest.randomCommands_neverViolateInvariants`, `./gradlew build` с `jacocoTestCoverageVerification`; PIT 93,5%.
 
 **Готово, когда:** Пороги проходятся в CI, тег v0.11.0.
+
+> Этап 10 закрыт 2026-11-16: 5 golden-реплеев и проигрыватель, fuzz 20 × 10 000 команд, пороги JaCoCo в `build`, PIT 70 и workflow мутаций. Сборка зелёная (3530 тестов), покрытие 96,24% строк / 88,28% ветвей, mutation score 93,5% (1095 из 1171), тег v0.11.0. Ручной UI-сценарий TC-002…TC-010 по-прежнему ожидает машины с графикой (этап 9).
 
 ## Этап 11. Желательные механики: FOV, зелья, черты (SHOULD, тег v0.12.0)
 

@@ -58,5 +58,9 @@
 | FR-MENU-02 | MainMenuScreen: `hasContinue`/disabled пункт; `GameContext.loadSaveAtStartup` | Ручная проверка UI (логика загрузки — FR-SAV-01/04) |
 | FR-MENU-03 | JsonSaveRepositoryTest.backup_*; MainMenuScreen подтверждение; `GameContext.newGame` | Авто: backup; UI — ручная проверка |
 | Автомат состояний (4.4) | GameFlowTest | Авто, есть в каркасе |
-| NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, CombatTest.roll_consumesVarianceThenCrit_inThatOrder | Авто, есть в каркасе и на этапах 2–3 |
+| NFR-01 (детерминизм) | GameRandomTest, DeterminismGuardTest, RunStateHashTest, RunIntegrationTest, FuzzTest.commandGenerator_usesOnlyDeterministicApi, ReplayTest.goldenReplays_areReproducible | Авто: unit + replay + fuzz |
+| Replay (7.4, 9.2) | ReplayTest.goldenReplays_areReproducible, loaderReadsAllFields, wrongExpectedHash_*, parse_*, malformedCommands_*, invalidReplayJson_* | Авто: 5 golden-файлов |
+| Fuzz (9.2) | FuzzTest.randomCommands_neverViolateInvariants (20 seed × 10 000 команд) | Авто |
+| Пороги метрик (9.4) | core-logic/build.gradle: jacocoTestCoverageVerification (85/80), PIT mutationThreshold 70; `./gradlew build` | Авто: CI |
+| Workflow мутаций (10.3) | .github/workflows/mutation.yml (workflow_dispatch, artifact pit-report) | Ручной запуск |
 | Остальные FR | — | Появятся на этапах 9–10 |
