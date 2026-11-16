@@ -144,16 +144,18 @@
 
 Логика хаба и диалогов. Требования: FR-HUB-01..07, FR-DLG-01..07.
 
-- [ ] Загрузчик диалогов на Gson; DialogueSession: текущий узел, список доступных вариантов (с учётом условий), выбор, подстановка плейсхолдеров.
-- [ ] ConditionEvaluator (canAfford, notMaxed, flag, !flag) и ActionExecutor (buy, setFlag); неизвестные условия, действия и плейсхолдеры — ошибка при загрузке.
-- [ ] Дополнить DialogueValidator правилом: в каждом непустом узле есть хотя бы один вариант без условия.
-- [ ] HubWorld: клеточное движение по MapData (слой collision), NPC как препятствия, взаимодействие с соседней клеткой, вход в портал.
+- [x] Загрузчик диалогов на Gson; DialogueSession: текущий узел, список доступных вариантов (с учётом условий), выбор, подстановка плейсхолдеров. — `DialogueLoader` (DTO, UTF-8, errors), `DialogueSession`: `text`, `availableChoices`, `availableChoiceTexts`, `choose`, терминальные узлы и завершение по `next:null`.
+- [x] ConditionEvaluator (canAfford, notMaxed, flag, !flag) и ActionExecutor (buy, setFlag); неизвестные условия, действия и плейсхолдеры — ошибка при загрузке. — `ConditionEvaluator`, `ActionExecutor`, `DialogueText` (gold/generation/bestDepth/cost/level); `DialogueValidator` проверяет условия, действия и плейсхолдеры при загрузке.
+- [x] Дополнить DialogueValidator правилом: в каждом непустом узле есть хотя бы один вариант без условия. — Для узла с choices без unconditional добавляется ошибка «no unconditional choice»; терминальные узлы допустимы.
+- [x] HubWorld: клеточное движение по MapData (слой collision), NPC как препятствия, взаимодействие с соседней клеткой, вход в портал. — `HubWorld` проверяет карту, ставит героя в spawn, блокирует стены/NPC/границы, отдаёт `npcNearby` в порядке N,E,S,W и `portalTarget` на клетке портала.
 
 Тесты:
 
-- [ ] Контентные тесты на реальные файлы: все assets/dialogues/*.json проходят DialogueValidator; каждый npcId из hub.tmx имеет файл диалога; все buy:X, {cost:X}, {level:X} ссылаются на существующий UpgradeType; покупка через диалог уменьшает казну и повышает уровень; недоступные варианты скрыты; движение по хабу не проходит сквозь стены и NPC.
+- [x] Контентные тесты на реальные файлы: все assets/dialogues/*.json проходят DialogueValidator; каждый npcId из hub.tmx имеет файл диалога; все buy:X, {cost:X}, {level:X} ссылаются на существующий UpgradeType; покупка через диалог уменьшает казну и повышает уровень; недоступные варианты скрыты; движение по хабу не проходит сквозь стены и NPC. — `HubContentTest` (все файлы, NPC ↔ диалоги, spawn/NPC/портал реального hub.tmx), `DialogueSessionTest` (покупка 100→50 и ATK 1, скрытие canAfford/flag), `DialogueLoaderTest` (все ссылки на UpgradeType через загрузчик), `HubWorldTest` (стены, NPC, портал).
 
 **Готово, когда:** Логика хаба и диалогов проверена без графики; тег v0.9.0.
+
+> Этап 8 закрыт 2026-11-16: Gson-загрузчик диалогов, `DialogueSession`, условия/действия/плейсхолдеры, новое правило валидатора, `HubWorld` с движением, NPC и порталом; контентные тесты реальных assets. Сборка зелёная (3493 теста), покрытие 96,56% строк / 89,05% ветвей, mutation score 91% (1032 из 1137), dialogue — 94,9%, тег v0.9.0. Решения — docs/decisions.md.
 
 ## Этап 9. Слой libGDX: игра становится играбельной (MUST, тег v0.10.0)
 
