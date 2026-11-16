@@ -134,7 +134,7 @@ public final class TurnProcessor {
             case SHIELD -> activateShield(hero, events);
             case ARROW_VOLLEY -> arrowVolley(state, direction, events);
             case FIREBALL -> fireball(state, direction, events);
-            case HEAL -> false;
+            case HEAL -> heal(hero, events);
         };
         if (used) {
             hero.startCooldown();
@@ -192,6 +192,18 @@ public final class TurnProcessor {
         int attack = hero.atk() * 3 / 2;
         DamageRoll roll = Combat.roll(attack, target.def(), state.random(), balance);
         hitEnemy(state, hero, target, roll.damage(), events);
+        return true;
+    }
+
+    /** Лечение на {@code ceil(0.3 × maxHP)}, но не выше максимума (ТЗ, 6.3). */
+    private static boolean heal(Hero hero, List<GameEvent> events) {
+        if (hero.hp() >= hero.maxHp()) {
+            return false;
+        }
+        int nominal = (3 * hero.maxHp() + 9) / 10;
+        int amount = Math.min(nominal, hero.maxHp() - hero.hp());
+        hero.heal(amount);
+        events.add(new GameEvent.Healed(hero.id(), amount, hero.hp()));
         return true;
     }
 

@@ -288,6 +288,63 @@ class AbilityTest {
     }
 
     @Test
+    void heal_restoresCeilThirtyPercent_andStartsCooldown() {
+        Hero hero = hero(Ability.HEAL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        hero.damage(8);
+        RunState state = state(hero, List.of(), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(result.turnConsumed()).isTrue();
+        assertThat(result.events()).containsExactly(
+                new GameEvent.AbilityUsed(0, Ability.HEAL),
+                new GameEvent.Healed(0, 6, 16));
+        assertThat(hero.hp()).isEqualTo(16);
+        assertThat(hero.abilityCooldown()).isEqualTo(Ability.HEAL.cooldown());
+        assertThat(state.turn()).isEqualTo(1);
+    }
+
+    @Test
+    void heal_neverExceedsMaxHp() {
+        Hero hero = hero(Ability.HEAL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        hero.damage(4);
+        RunState state = state(hero, List.of(), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(hero.hp()).isEqualTo(18);
+        assertThat(result.events()).contains(new GameEvent.Healed(0, 4, 18));
+    }
+
+    @Test
+    void heal_roundsUpForNonDivisibleMaxHp() {
+        Hero hero = hero(Ability.HEAL, HeroClass.MAGE, new Point(2, 2), 35, 7, 0);
+        hero.damage(15);
+        RunState state = state(hero, List.of(), List.of());
+
+        TestStates.processor().apply(state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(hero.hp()).isEqualTo(31);
+    }
+
+    @Test
+    void heal_atFullHealth_isInvalid_andConsumesNothing() {
+        Hero hero = hero(Ability.HEAL, HeroClass.MAGE, new Point(2, 2), 18, 7, 0);
+        RunState state = state(hero, List.of(), List.of());
+
+        TurnResult result = TestStates.processor().apply(
+                state, new Command.UseAbility(Direction.NORTH));
+
+        assertThat(result.turnConsumed()).isFalse();
+        assertThat(result.events()).isEmpty();
+        assertThat(state.turn()).isZero();
+        assertThat(hero.abilityCooldown()).isZero();
+        assertThat(hero.hp()).isEqualTo(18);
+    }
+
+    @Test
     void shield_absorbsExactlyTenAcrossSeveralHits() {
         Hero hero = hero(Ability.SHIELD, HeroClass.WARRIOR, new Point(2, 2), 30, 5, 2);
         hero.activateShield();
