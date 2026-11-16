@@ -1,6 +1,7 @@
 package com.heirs.game.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
@@ -18,7 +19,11 @@ public final class FontFactory {
     }
 
     public static BitmapFont create(String internalPath, int sizePx) {
-        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal(internalPath));
+        return create(Gdx.files.internal(internalPath), sizePx);
+    }
+
+    public static BitmapFont create(FileHandle font, int sizePx) {
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(font);
         try {
             FreeTypeFontParameter p = new FreeTypeFontParameter();
             p.size = sizePx;
