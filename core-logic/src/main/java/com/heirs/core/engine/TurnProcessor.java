@@ -267,6 +267,7 @@ public final class TurnProcessor {
         events.add(new GameEvent.Damaged(enemy.id(), damage, enemy.hp()));
         if (!enemy.isAlive()) {
             state.removeEnemy(enemy);
+            state.recordKill();
             events.add(new GameEvent.Died(enemy.id()));
             for (int newLevel : hero.gainXp(enemy.type().baseXp())) {
                 events.add(new GameEvent.LevelUp(hero.id(), newLevel));

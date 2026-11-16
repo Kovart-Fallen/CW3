@@ -123,6 +123,7 @@ class TurnProcessorTest {
                 new GameEvent.LevelUp(0, 2));
         assertThat(hero.level()).isEqualTo(2);
         assertThat(hero.xp()).isEqualTo(3);
+        assertThat(state.kills()).isEqualTo(1);
         assertThat(hero.maxHp()).isEqualTo(35);
         assertThat(hero.hp()).isEqualTo(35);
         assertThat(hero.atk()).isEqualTo(11);

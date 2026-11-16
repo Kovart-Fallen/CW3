@@ -38,6 +38,7 @@ class RunStateHashTest {
                 new GameRandom(randomSeed),
                 turn,
                 goldAmount,
+                0,
                 finished);
     }
 
@@ -82,6 +83,24 @@ class RunStateHashTest {
 
         assertThat(state.stateHashHex()).matches("[0-9a-f]{16}");
         assertThat(Long.parseUnsignedLong(state.stateHashHex(), 16)).isEqualTo(state.stateHash());
+    }
+
+    @Test
+    void changingKillCount_changesHash() {
+        RunState withKills = new RunState(
+                TestStates.level(100),
+                TestStates.warrior(TestStates.START),
+                List.of(new Enemy(1, EnemyType.RAT, new Point(4, 4))),
+                List.of(new GoldPile(new Point(5, 5), 5)),
+                42L,
+                1,
+                new GameRandom(42L),
+                3L,
+                15,
+                1,
+                false);
+
+        assertThat(withKills.stateHash()).isNotEqualTo(baseState().stateHash());
     }
 
     @Test
