@@ -59,7 +59,7 @@ public final class HubScreen extends BaseScreen {
             return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {  // временно: вместо входа в портал
-            ctx.startRun();
+            ctx.session.startRun();
             game.goTo(GamePhase.DUNGEON);
             return;
         }
@@ -70,14 +70,15 @@ public final class HubScreen extends BaseScreen {
         mapRenderer.render();
         drawMarkers();
 
-        var heir = ctx.meta.heir();
+        var meta = ctx.session.meta();
+        var heir = meta.heir();
         drawUi(() -> {
             ctx.font.setColor(Color.WHITE);
             String who = heir == null ? "—" : heir.name() + " (" + Labels.heroClass(heir.heroClass())
                     + ", " + Labels.ability(heir.ability()) + ")";
             ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 10);
-            ctx.font.draw(ctx.batch, "Поколение: " + ctx.meta.generation() + "   Казна: " + ctx.meta.gold(),
-                    12, uiViewport.getWorldHeight() - 34);
+            ctx.font.draw(ctx.batch, "Поколение: " + meta.generation() + "   Казна: " + meta.gold()
+                    + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 34);
             ctx.font.draw(ctx.batch, "Enter — в подземелье (временно), Esc — в меню", 12, 28);
         });
     }

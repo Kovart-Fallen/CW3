@@ -24,9 +24,17 @@ public class HeirsGame extends Game {
         setScreen(new MainMenuScreen(this));
     }
 
-    /** Единственный способ сменить экран: переход проверяется автоматом состояний. */
+    /**
+     * Единственный способ сменить экран. Фаза уже могла быть установлена действием сессии
+     * (старт забега, итоги, выбор наследника); иначе переход проверяет автомат состояний.
+     */
     public void goTo(GamePhase phase) {
-        ctx.flow.transition(phase);
+        if (ctx.session == null) {
+            throw new IllegalStateException("game session is not initialized");
+        }
+        if (ctx.session.phase() != phase) {
+            ctx.session.transition(phase);
+        }
         Screen old = getScreen();
         setScreen(createScreen(phase));
         if (old != null) {
