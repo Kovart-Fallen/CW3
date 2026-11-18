@@ -10,11 +10,13 @@ class InventoryTest {
     @Test
     void capacityBoundaries_fiveSixSeven() {
         Inventory inventory = new Inventory();
+        assertThat(inventory.isEmpty()).isTrue();
 
         for (int i = 0; i < 5; i++) {
             assertThat(inventory.add(ItemType.HEALING_POTION)).isTrue();
         }
         assertThat(inventory.size()).isEqualTo(5);
+        assertThat(inventory.isEmpty()).isFalse();
         assertThat(inventory.add(ItemType.HEALING_POTION)).isTrue();
         assertThat(inventory.size()).isEqualTo(6);
         assertThat(inventory.isFull()).isTrue();
