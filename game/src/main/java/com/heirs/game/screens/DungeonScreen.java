@@ -7,28 +7,22 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.utils.Align;
-import com.heirs.core.dungeon.DungeonLevel;
 import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
-import com.heirs.core.dungeon.Tile;
-import com.heirs.core.engine.Command;
-import com.heirs.core.engine.Direction;
+import com.heirs.core.engine.RealtimeDungeon;
 import com.heirs.core.engine.RunState;
-import com.heirs.core.engine.TurnResult;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.game.HeirsGame;
-import com.heirs.game.input.InputMapper;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
 import java.util.List;
-import java.util.Optional;
 
 /**
- * Играбельный экран забега (FR-UI-02/03, FR-DNG, FR-TRN): рисует RunState спрайтами,
- * превращает ввод в Command, ведёт HUD и журнал последних 5 событий, ставит паузу с выходом
- * из забега (выход равен поражению).
+ * Подземелье в реальном времени (Soul Knight-like): свободное движение удержанием клавиш,
+ * автоматическая атака ближайшего врага, преследование и атаки врагов по кулдаунам,
+ * следящая камера и HUD с журналом событий.
  */
 public final class DungeonScreen extends BaseScreen {
 
@@ -37,12 +31,10 @@ public final class DungeonScreen extends BaseScreen {
     private static final int MAP_TILES_H = 40;
     private static final int VIEW_TILES_W = 40;
     private static final int VIEW_TILES_H = 25;
-    private static final float ANIM_TIME = 0.12f;
-    private static final float MOVE_REPEAT = 0.13f;
     private static final Color EXPLORED_TINT = new Color(0.30f, 0.30f, 0.36f, 1f);
 
     private final RunState run;
-    private final InputMapper input = new InputMapper();
+    private final RealtimeDungeon dungeon;
     private final EventLog log = new EventLog();
 
     private final Texture tiles;
@@ -59,21 +51,12 @@ public final class DungeonScreen extends BaseScreen {
 
     private boolean paused;
     private int pauseSelection;
-    private float moveCooldown;
-
-    private float visualX;
-    private float visualY;
-    private float animFromX;
-    private float animFromY;
-    private float animToX;
-    private float animToY;
-    private float animElapsed;
-    private float animDuration;
 
     public DungeonScreen(HeirsGame game) {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
         run = ctx.session.run().orElseThrow(
                 () -> new IllegalStateException("dungeon screen requires an active run"));
+        dungeon = new RealtimeDungeon(run, ctx.session.balance());
         tiles = texture("tilesets/tiles.png");
         actors = texture("sprites/actors.png");
         wall = region(tiles, 0);
@@ -85,9 +68,6 @@ public final class DungeonScreen extends BaseScreen {
         goblinSprite = region(actors, 3);
         goldSprite = region(actors, 4);
         potionSprite = region(actors, 6);
-        visualX = run.hero().position().x() + 0.5f;
-        visualY = run.hero().position().y() + 0.5f;
-        snapVisual();
     }
 
     private static Texture texture(String path) {
@@ -108,16 +88,30 @@ public final class DungeonScreen extends BaseScreen {
                 return;
             }
         } else {
-            if (handleGlobalKeys()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                paused = true;
+                pauseSelection = 0;
                 return;
             }
-            processInput(delta);
-            if (game.getScreen() != this) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) && dungeon.onStairs()) {
+                if (dungeon.descend()) {
+                    log.accept(dungeon.drainEvents());
+                }
+            }
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                dungeon.useAbility();
+                log.accept(dungeon.drainEvents());
+            }
+            dungeon.update(delta, heldX(), heldY());
+            log.accept(dungeon.drainEvents());
+            if (dungeon.isFinished()) {
+                ctx.session.finishRun();
+                ctx.save();
+                game.goTo(GamePhase.RUN_SUMMARY);
                 return;
             }
         }
 
-        updateVisual(delta);
         updateCamera();
         clear(0.02f, 0.02f, 0.03f);
         drawWorld();
@@ -127,97 +121,26 @@ public final class DungeonScreen extends BaseScreen {
         }
     }
 
-    private void processInput(float delta) {
-        moveCooldown = Math.max(0f, moveCooldown - delta);
-        Optional<Command> command = input.poll(Gdx.input);
-        if (command.isPresent() && !(command.get() instanceof Command.Move)) {
-            execute(command.get());
-            return;
+    private static float heldX() {
+        float x = 0f;
+        if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
+            x -= 1f;
         }
-        if (input.isAbilityMode()) {
-            return;
+        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
+            x += 1f;
         }
-        Direction held = InputMapper.directionHeld(Gdx.input);
-        if (held != null && moveCooldown <= 0f) {
-            execute(new Command.Move(held));
-        }
+        return x;
     }
 
-    /** @return true, если экран уже сменился */
-    private boolean handleGlobalKeys() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (input.isAbilityMode()) {
-                input.cancelAbility();
-            } else {
-                paused = true;
-                pauseSelection = 0;
-            }
-            return false;
+    private static float heldY() {
+        float y = 0f;
+        if (Gdx.input.isKeyPressed(Input.Keys.UP) || Gdx.input.isKeyPressed(Input.Keys.W)) {
+            y -= 1f;
         }
-        return false;
-    }
-
-    private void execute(Command command) {
-        Point before = run.hero().position();
-        int depth = run.depth();
-        TurnResult result = ctx.session.turn(command);
-        log.accept(result.events());
-        moveCooldown = MOVE_REPEAT;
-        if (ctx.session.phase() == GamePhase.RUN_SUMMARY) {
-            ctx.save();
-            game.goTo(GamePhase.RUN_SUMMARY);
-            return;
+        if (Gdx.input.isKeyPressed(Input.Keys.DOWN) || Gdx.input.isKeyPressed(Input.Keys.S)) {
+            y += 1f;
         }
-        if (run.depth() != depth) {
-            snapVisual();
-        } else if (!run.hero().position().equals(before)) {
-            startAnimation(before, run.hero().position());
-        }
-    }
-
-    private void startAnimation(Point from, Point to) {
-        animFromX = visualX;
-        animFromY = visualY;
-        animToX = to.x() + 0.5f;
-        animToY = to.y() + 0.5f;
-        animElapsed = 0f;
-        animDuration = ANIM_TIME * Math.max(1, from.manhattan(to));
-    }
-
-    private void snapVisual() {
-        visualX = run.hero().position().x() + 0.5f;
-        visualY = run.hero().position().y() + 0.5f;
-        animFromX = visualX;
-        animFromY = visualY;
-        animToX = visualX;
-        animToY = visualY;
-        animElapsed = 1f;
-        animDuration = 1f;
-    }
-
-    private void updateVisual(float delta) {
-        if (animElapsed >= 1f) {
-            visualX = animToX;
-            visualY = animToY;
-            return;
-        }
-        animElapsed = Math.min(1f, animElapsed + delta / animDuration);
-        float t = animElapsed * animElapsed * (3f - 2f * animElapsed);
-        visualX = animFromX + (animToX - animFromX) * t;
-        visualY = animFromY + (animToY - animFromY) * t;
-    }
-
-    private void updateCamera() {
-        float halfW = VIEW_TILES_W * TILE / 2f;
-        float halfH = VIEW_TILES_H * TILE / 2f;
-        float mapW = MAP_TILES_W * TILE;
-        float mapH = MAP_TILES_H * TILE;
-        float x = visualX * TILE;
-        float y = (MAP_TILES_H - visualY) * TILE;
-        x = Math.max(halfW, Math.min(mapW - halfW, x));
-        y = Math.max(halfH, Math.min(mapH - halfH, y));
-        worldCamera.position.set(x, y, 0f);
-        worldCamera.update();
+        return y;
     }
 
     private void handlePause() {
@@ -239,9 +162,21 @@ public final class DungeonScreen extends BaseScreen {
         }
     }
 
+    private void updateCamera() {
+        float halfW = VIEW_TILES_W * TILE / 2f;
+        float halfH = VIEW_TILES_H * TILE / 2f;
+        float mapW = MAP_TILES_W * TILE;
+        float mapH = MAP_TILES_H * TILE;
+        float x = dungeon.heroX() * TILE;
+        float y = (MAP_TILES_H - dungeon.heroY()) * TILE;
+        x = Math.max(halfW, Math.min(mapW - halfW, x));
+        y = Math.max(halfH, Math.min(mapH - halfH, y));
+        worldCamera.position.set(x, y, 0f);
+        worldCamera.update();
+    }
+
     private void drawWorld() {
-        DungeonLevel level = run.level();
-        Grid grid = level.grid();
+        Grid grid = run.level().grid();
         worldViewport.apply();
         ctx.batch.setProjectionMatrix(worldCamera.combined);
         ctx.batch.begin();
@@ -258,18 +193,19 @@ public final class DungeonScreen extends BaseScreen {
                     case STAIRS_DOWN -> stairs;
                 };
                 ctx.batch.setColor(visible ? Color.WHITE : EXPLORED_TINT);
-                ctx.batch.draw(tile, x * TILE, (grid.height() - 1 - y) * TILE, TILE, TILE);
+                ctx.batch.draw(tile, x * TILE, (MAP_TILES_H - 1 - y) * TILE, TILE, TILE);
             }
         }
         ctx.batch.setColor(Color.WHITE);
         for (GoldPile gold : run.goldPiles()) {
             if (run.fov().isVisible(gold.position())) {
-                draw(goldSprite, gold.position(), Color.WHITE);
+                drawAt(goldSprite, gold.position().x() + 0.5f, gold.position().y() + 0.5f);
             }
         }
         run.floorItems().stream()
                 .filter(item -> run.fov().isVisible(item.position()))
-                .forEach(item -> draw(potionSprite, item.position(), Color.WHITE));
+                .forEach(item -> drawAt(
+                        potionSprite, item.position().x() + 0.5f, item.position().y() + 0.5f));
         for (Enemy enemy : run.enemies()) {
             if (!run.fov().isVisible(enemy.position())) {
                 continue;
@@ -279,21 +215,18 @@ public final class DungeonScreen extends BaseScreen {
                 case SKELETON -> skeletonSprite;
                 case GOBLIN -> goblinSprite;
             };
-            draw(sprite, enemy.position(), Color.WHITE);
+            drawAt(sprite, dungeon.enemyX(enemy), dungeon.enemyY(enemy));
         }
-        ctx.batch.setColor(Color.WHITE);
-        ctx.batch.draw(heroSprite,
-                visualX * TILE - TILE / 2f,
-                (MAP_TILES_H - visualY) * TILE - TILE / 2f,
-                TILE, TILE);
+        drawAt(heroSprite, dungeon.heroX(), dungeon.heroY());
         ctx.batch.end();
     }
 
-    private void draw(TextureRegion region, Point cell, Color color) {
-        ctx.batch.setColor(color);
-        ctx.batch.draw(region, cell.x() * TILE,
-                (MAP_TILES_H - 1 - cell.y()) * TILE, TILE, TILE);
+    private void drawAt(TextureRegion region, float tileX, float tileY) {
         ctx.batch.setColor(Color.WHITE);
+        ctx.batch.draw(region,
+                tileX * TILE - TILE / 2f,
+                (MAP_TILES_H - tileY) * TILE - TILE / 2f,
+                TILE, TILE);
     }
 
     private void drawHud() {
@@ -309,13 +242,12 @@ public final class DungeonScreen extends BaseScreen {
                     12, height - 12);
             ctx.font.draw(ctx.batch,
                     "Золото " + run.gold() + "   Глубина " + run.depth()
-                            + "   Ход " + run.turn() + "   Убийства " + run.kills(),
+                            + "   Убийства " + run.kills(),
                     12, height - 34);
             ctx.font.draw(ctx.batch,
-                    "Способность: " + Labels.ability(hero.ability())
-                            + "   Перезарядка: " + hero.abilityCooldown()
-                            + "   Инвентарь: " + inventoryLine(run)
-                            + (input.isAbilityMode() ? "   [выберите направление]" : ""),
+                    "Атака: автоматическая   Способность: " + Labels.ability(hero.ability())
+                            + " (готовность " + String.format("%.1f", dungeon.abilityCooldown()) + " с)"
+                            + "   Инвентарь: " + inventoryLine(run),
                     12, height - 56);
 
             ctx.font.setColor(Color.LIGHT_GRAY);
@@ -325,7 +257,7 @@ public final class DungeonScreen extends BaseScreen {
             }
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
-                    "Стрелки/WASD — ход, Space+стрелка — способность, 1–6 — предмет, . — ждать, Enter — спуск, Esc — пауза",
+                    "Стрелки/WASD — движение, Space — способность, Enter на лестнице — спуск, Esc — пауза",
                     12, 26, width - 24, Align.left, true);
         });
     }
@@ -335,7 +267,8 @@ public final class DungeonScreen extends BaseScreen {
         if (items.isEmpty()) {
             return "0/" + com.heirs.core.item.Inventory.CAPACITY;
         }
-        StringBuilder text = new StringBuilder(items.size() + "/" + com.heirs.core.item.Inventory.CAPACITY + " [");
+        StringBuilder text = new StringBuilder(items.size() + "/"
+                + com.heirs.core.item.Inventory.CAPACITY + " [");
         for (int i = 0; i < items.size(); i++) {
             if (i > 0) {
                 text.append(", ");
