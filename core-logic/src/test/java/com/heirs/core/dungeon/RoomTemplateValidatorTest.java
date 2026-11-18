@@ -22,6 +22,16 @@ class RoomTemplateValidatorTest {
     }
 
     @Test
+    void nonPositiveMaxRoomSize_isRejected() {
+        assertThatThrownBy(() -> RoomTemplateValidator.validate(template(), 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maxRoomSize");
+        assertThatThrownBy(() -> RoomTemplateValidator.validate(null, 5))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("null");
+    }
+
+    @Test
     void templateLargerThanMax_isRejected() {
         assertThatThrownBy(() -> RoomTemplateValidator.validate(template(), 4))
                 .isInstanceOf(IllegalArgumentException.class)

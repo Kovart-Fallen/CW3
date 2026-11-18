@@ -154,6 +154,16 @@ class RunFactoryTest {
     }
 
     @Test
+    void withRoomTemplatesDefaultChance_loadsTemplates() {
+        RunFactory templated = RunFactory.withRoomTemplates();
+
+        RunState state = templated.startRun(4242L, heir);
+
+        assertThat(state).isNotNull();
+        assertThat(state.level()).isNotNull();
+    }
+
+    @Test
     void everyPopulatedFloor_passesInvariants() {
         for (long seed = 0; seed < 200; seed++) {
             RunState state = factory.startRun(seed, heir);

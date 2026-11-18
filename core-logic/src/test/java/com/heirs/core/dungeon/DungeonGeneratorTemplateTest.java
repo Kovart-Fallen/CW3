@@ -164,6 +164,64 @@ class DungeonGeneratorTemplateTest {
     }
 
     @Test
+    void templatePattern_isPreservedInsideRooms() {
+        DungeonGenerator generator = templated;
+
+        for (long seed = 0; seed < 20; seed++) {
+            DungeonLevel level = generator.generate(seed, DungeonParams.forDepth(3));
+            for (RoomTemplatePlacement placement : level.templateRooms()) {
+                for (int y = 0; y < placement.template().height(); y++) {
+                    for (int x = 0; x < placement.template().width(); x++) {
+                        Point world = placement.world(new Point(x, y));
+                        if (world.equals(level.stairs())) {
+                            continue;
+                        }
+                        Tile expected = placement.template().isWalkable(x, y)
+                                ? Tile.FLOOR : Tile.WALL;
+                        assertThat(level.grid().get(world))
+                                .as("seed=%s, template=%s, cell=(%s,%s)", seed,
+                                        placement.template().name(), x, y)
+                                .isEqualTo(expected);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void exactMinAndMaxRoomSize_usesTemplates() {
+        DungeonParams params = new DungeonParams(10, 17, 2, 7, 7);
+        DungeonLevel level = templated.generate(0L, params);
+
+        assertThat(level.rooms()).hasSize(2);
+        assertThat(level.templateRooms()).isNotEmpty();
+        assertThat(level.templateRooms()).allMatch(placement ->
+                placement.template().width() == 7 && placement.template().height() == 7);
+    }
+
+    @Test
+    void mixedPlainAndTemplateRooms_areConnected() {
+        DungeonGenerator mixed = new DungeonGenerator(TEMPLATES, 0.5);
+        DungeonParams params = new DungeonParams(64, 40, 3, 4, 9);
+
+        boolean found = false;
+        for (long seed = 0; seed < 300 && !found; seed++) {
+            DungeonLevel level = mixed.generate(seed, params);
+            if (level.templateRooms().isEmpty()
+                    || level.templateRooms().size() == level.rooms().size()) {
+                continue;
+            }
+            found = true;
+            assertThat(GridPaths.countReachable(level.grid(), level.start()))
+                    .as("seed=%s", seed)
+                    .isEqualTo(level.grid().countWalkable());
+            assertThat(GridPaths.isReachable(level.grid(), level.start(), level.stairs()))
+                    .isTrue();
+        }
+        assertThat(found).as("нужен этаж со смесью обычных комнат и шаблонов").isTrue();
+    }
+
+    @Test
     void chanceOutsideZeroOne_isRejected() {
         assertThatThrownBy(() -> new DungeonGenerator(TEMPLATES, -0.01))
                 .isInstanceOf(IllegalArgumentException.class);

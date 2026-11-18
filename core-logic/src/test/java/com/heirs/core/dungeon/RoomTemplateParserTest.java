@@ -105,6 +105,28 @@ class RoomTemplateParserTest {
                 .hasMessageContaining("outside");
     }
 
+    @Test
+    void objectWithNegativeCoordinate_isRejected() {
+        String xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <map width="3" height="3" tilewidth="16" tileheight="16">
+                  <layer name="floor" width="3" height="3">
+                    <data encoding="csv">0,0,0,0,1,0,0,0,0</data>
+                  </layer>
+                  <layer name="collision" width="3" height="3">
+                    <data encoding="csv">0,0,0,0,0,0,0,0,0</data>
+                  </layer>
+                  <objectgroup name="markers">
+                    <object id="1" name="door" type="door" x="-8" y="16"/>
+                  </objectgroup>
+                </map>
+                """;
+
+        assertThatThrownBy(() -> parser.parse("broken", stream(xml)))
+                .isInstanceOf(MapFormatException.class)
+                .hasMessageContaining("outside");
+    }
+
     private static InputStream resource(String path) {
         InputStream in = RoomTemplateParserTest.class.getResourceAsStream(path);
         assertThat(in).as("resource %s", path).isNotNull();
