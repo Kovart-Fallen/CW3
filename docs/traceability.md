@@ -32,7 +32,7 @@
 | FR-CMB-04 (перезарядка) | AbilityTest.ability_cooldownLastsExactlyNInterveningTurns; TurnProcessorTest.useAbility_onCooldown_isRejected_withoutConsumingTurn | Авто: unit |
 | Инварианты состояния (9.3, I1–I8) | InvariantsTest (все инварианты и границы), RunIntegrationTest (check после каждой команды), RunFactoryTest (check после входа на этаж) | Авто |
 | FR-HUB-01, FR-HUB-06, FR-HUB-07 | TmxMapParserTest, HubMapValidatorTest, HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal, GameAssetsHeadlessTest.hubMapLoadsFromClasspath_andBuildsWorld | Авто (логика карты); UI — TC-002 |
-| FR-HUB-02, FR-HUB-03 | HubWorldTest.movesInFourDirections_butNotThroughWallsOrNpcs, npcNearby_*; HubContentTest; HubScreen | Авто: unit; UI — TC-002 |
+| FR-HUB-02, FR-HUB-03 | HubWorldTest.movesInFourDirections_butNotThroughWallsOrNpcs, npcNearby_*; FreeMovementTest (непрерывные координаты, стены/NPC, скольжение); HubContentTest; HubScreen | Авто: unit; UI — TC-002 |
 | FR-HUB-04 | HubWorldTest.npcNearby_returnsFirstNeighbourInOrder_upRightDownLeft; HubContentTest.everyNpcIdFromHub_hasADialogueFile; HubScreen | Авто: unit + контент; UI — TC-002 |
 | FR-HUB-05 | HubWorldTest.portalTarget_appearsOnlyOnPortalCell; HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal; HubScreen.startRun | Авто: unit + контент; UI — TC-004 |
 | FR-DLG-01, FR-DLG-02 | DialogueLoaderTest.realAssets_loadAndValidate, minimalValidDialogue_loads; DialogueSessionTest.* | Авто: 3 реальных файла + unit |
