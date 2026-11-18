@@ -63,7 +63,7 @@ public final class EnemySpawner {
                 break;
             }
             Room room = random.pick(rooms);
-            Point cell = random.pick(freeCells(level, room, occupied));
+            Point cell = chooseCell(level, room, occupied, random);
             enemies.add(Enemy.atDepth(nextId++, type, cell, depth));
             occupied.add(cell);
             spent += type.threatCost();
@@ -71,14 +71,29 @@ public final class EnemySpawner {
         return List.copyOf(enemies);
     }
 
-    private static int enemiesInRoom(List<Enemy> enemies, Room room) {
-        int count = 0;
+    private static int enemiesInRoom(List<Enemy> enemies, Room room) {        int count = 0;
         for (Enemy enemy : enemies) {
             if (room.contains(enemy.position())) {
                 count++;
             }
         }
         return count;
+    }
+
+    private static Point chooseCell(
+            DungeonLevel level, Room room, Set<Point> occupied, GameRandom random) {
+        List<Point> slots = new ArrayList<>();
+        level.templateFor(room).ifPresent(placement -> {
+            for (Point slot : placement.enemySlotsWorld()) {
+                if (level.grid().isWalkable(slot) && !occupied.contains(slot)) {
+                    slots.add(slot);
+                }
+            }
+        });
+        if (!slots.isEmpty()) {
+            return random.pick(slots);
+        }
+        return random.pick(freeCells(level, room, occupied));
     }
 
     private static List<Point> freeCells(DungeonLevel level, Room room, Set<Point> occupied) {
