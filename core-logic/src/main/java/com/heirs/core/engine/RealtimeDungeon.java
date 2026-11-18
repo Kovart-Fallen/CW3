@@ -42,7 +42,7 @@ public final class RealtimeDungeon {
 
     private final RunState state;
     private final BalanceConfig balance;
-    private final RunFactory factory = new RunFactory();
+    private final FloorTransition factory;
     private final Map<Integer, Position> enemies = new HashMap<>();
     private final Map<Integer, List<Point>> paths = new HashMap<>();
     private final Map<Integer, Float> enemyCooldowns = new HashMap<>();
@@ -56,8 +56,14 @@ public final class RealtimeDungeon {
     private Direction facing = Direction.EAST;
 
     public RealtimeDungeon(RunState state, BalanceConfig balance) {
+        this(state, balance, new RunFactory());
+    }
+
+    /** Realtime-слой с явной фабрикой этажей (нужна для шаблонов Tiled и тестов спуска). */
+    public RealtimeDungeon(RunState state, BalanceConfig balance, FloorTransition factory) {
         this.state = Objects.requireNonNull(state, "state");
         this.balance = Objects.requireNonNull(balance, "balance");
+        this.factory = Objects.requireNonNull(factory, "factory");
         resetActors();
     }
 

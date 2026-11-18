@@ -178,6 +178,23 @@ class RealtimeDungeonTest {
     }
 
     @Test
+    void descend_usesInjectedFloorTransition() {
+        Hero hero = TestStates.warrior(new Point(8, 6));
+        RunState state = TestStates.state(
+                TestStates.level(1, TestStates.START, TestStates.STAIRS),
+                hero,
+                List.of(),
+                List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(
+                state, FIXED, RunFactory.withRoomTemplates(1.0));
+
+        assertThat(dungeon.descend()).isTrue();
+
+        assertThat(state.depth()).isEqualTo(2);
+        assertThat(state.level().templateRooms()).isNotEmpty();
+    }
+
+    @Test
     void heroDeath_finishesRunAndEmitsPlayerDied() {
         Hero hero = TestStates.hero(new Point(2, 2), 30, 1, 0, 0);
         Enemy enemy = new Enemy(1, EnemyType.GOBLIN, new Point(3, 2), 100, 100, 99, 0);

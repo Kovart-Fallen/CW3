@@ -38,6 +38,16 @@ public final class RunFactory implements FloorTransition {
         this.generator = Objects.requireNonNull(generator, "generator");
     }
 
+    /** Фабрика с шаблонами комнат из Tiled (этап 13) и заданной вероятностью замены. */
+    public static RunFactory withRoomTemplates(double templateChance) {
+        return new RunFactory(DungeonGenerator.withBundledTemplates(templateChance));
+    }
+
+    /** Фабрика с шаблонами и вероятностью по умолчанию ({@value DungeonGenerator#DEFAULT_TEMPLATE_CHANCE}). */
+    public static RunFactory withRoomTemplates() {
+        return withRoomTemplates(DungeonGenerator.DEFAULT_TEMPLATE_CHANCE);
+    }
+
     /**
      * Seed этажа. {@link GameRandom#derive(long, String, long)} возвращает генератор; его
      * начальное состояние и есть детерминированный seed, из которого генерируется сетка.
