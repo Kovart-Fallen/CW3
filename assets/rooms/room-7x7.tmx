@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="7" height="7" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="10">
+ <tileset firstgid="1" name="tiles" tilewidth="16" tileheight="16" tilecount="4" columns="4">
+  <image source="../tilesets/tiles.png" width="64" height="16"/>
+ </tileset>
+ <layer id="1" name="floor" width="7" height="7">
+  <data encoding="csv">
+0,0,0,0,0,0,0,
+0,1,1,1,1,1,0,
+0,1,1,1,1,1,0,
+1,1,1,1,1,1,1,
+0,1,1,1,1,1,0,
+0,1,1,1,1,1,0,
+0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="collision" width="7" height="7">
+  <data encoding="csv">
+1,1,1,1,1,1,1,
+1,0,0,0,0,0,1,
+1,0,0,0,0,0,1,
+0,0,0,0,0,0,0,
+1,0,0,0,0,0,1,
+1,0,0,0,0,0,1,
+1,1,1,1,1,1,1
+</data>
+ </layer>
+ <objectgroup id="3" name="markers">
+  <object id="1" name="door-west" type="door" x="8" y="56"/>
+  <object id="2" name="door-east" type="door" x="104" y="56"/>
+  <object id="3" name="rat" type="enemy_slot" x="40" y="40"/>
+  <object id="4" name="skeleton" type="enemy_slot" x="72" y="72"/>
+  <object id="5" name="chest" type="chest" x="56" y="88"/>
+ </objectgroup>
+</map>
