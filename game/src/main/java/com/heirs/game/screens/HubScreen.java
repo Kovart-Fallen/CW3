@@ -13,15 +13,16 @@ import com.heirs.core.dialogue.DialogueChoice;
 import com.heirs.core.dialogue.DialogueSession;
 import com.heirs.core.dialogue.DialogueTree;
 import com.heirs.core.dungeon.Point;
-import com.heirs.core.engine.Direction;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.hub.HubWorld;
 import com.heirs.game.HeirsGame;
-import com.heirs.game.input.InputMapper;
+import com.heirs.game.hub.FreeMovement;
 import com.heirs.game.ui.GameAssets;
 import com.heirs.game.ui.Labels;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Хаб (FR-HUB-02..06): карта Tiled, клеточное движение по collision, NPC-препятствия,
@@ -33,8 +34,10 @@ public final class HubScreen extends BaseScreen {
     private static final float VIEW_W = 20 * 16;
     private static final float VIEW_H = 15 * 16;
     private static final int TILE = 16;
+    private static final float MOVE_SPEED = 4.0f;
 
     private final HubWorld world;
+    private final FreeMovement movement;
     private final TiledMap tiledMap;
     private final OrthogonalTiledMapRenderer mapRenderer;
     private final Texture actors;
@@ -49,11 +52,15 @@ public final class HubScreen extends BaseScreen {
     public HubScreen(HeirsGame game) {
         super(game, VIEW_W, VIEW_H);
         HubWorld loadedWorld = null;
+        FreeMovement loadedMovement = null;
         TiledMap loadedMap = null;
         OrthogonalTiledMapRenderer loadedRenderer = null;
         Texture loadedActors = null;
         try {
             loadedWorld = GameAssets.loadHub(Gdx.files.internal(MAP_PATH));
+            loadedMovement = new FreeMovement(
+                    loadedWorld.map(), new HashSet<>(loadedWorld.npcs().keySet()),
+                    loadedWorld.spawn());
             loadedMap = new TmxMapLoader().load(MAP_PATH);
             loadedRenderer = new OrthogonalTiledMapRenderer(loadedMap, ctx.batch);
             loadedActors = new Texture(Gdx.files.internal("sprites/actors.png"));
@@ -62,6 +69,7 @@ public final class HubScreen extends BaseScreen {
             error = e.getMessage();
         }
         world = loadedWorld;
+        movement = loadedMovement;
         tiledMap = loadedMap;
         mapRenderer = loadedRenderer;
         actors = loadedActors;
@@ -86,7 +94,7 @@ public final class HubScreen extends BaseScreen {
             if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
                 openNearbyDialogue();
             } else {
-                moveHero();
+                moveHero(delta);
                 if (game.getScreen() != this) {
                     return;
                 }
@@ -101,12 +109,27 @@ public final class HubScreen extends BaseScreen {
         }
     }
 
-    private void moveHero() {
-        Direction direction = InputMapper.direction(Gdx.input);
-        if (direction == null || !world.move(direction)) {
+    /** Движение удержанием клавиш; позиция непрерывна, стены и NPC скользят по осям. */
+    private void moveHero(float delta) {
+        float dx = 0f;
+        float dy = 0f;
+        if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
+            dx -= 1f;
+        }
+        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
+            dx += 1f;
+        }
+        if (Gdx.input.isKeyPressed(Input.Keys.UP) || Gdx.input.isKeyPressed(Input.Keys.W)) {
+            dy -= 1f;
+        }
+        if (Gdx.input.isKeyPressed(Input.Keys.DOWN) || Gdx.input.isKeyPressed(Input.Keys.S)) {
+            dy += 1f;
+        }
+        if (dx == 0f && dy == 0f) {
             return;
         }
-        if (world.portalTarget().isPresent()) {
+        movement.move(dx, dy, MOVE_SPEED * Math.min(delta, 0.05f));
+        if (world.portalTargetAt(movement.cell()).isPresent()) {
             ctx.save();
             ctx.session.startRun();
             game.goTo(GamePhase.DUNGEON);
@@ -114,7 +137,7 @@ public final class HubScreen extends BaseScreen {
     }
 
     private void openNearbyDialogue() {
-        world.npcNearby().ifPresent(npcId -> {
+        nearbyNpc().ifPresent(npcId -> {
             try {
                 DialogueTree tree = GameAssets.loadDialogue(
                         Gdx.files.internal("dialogues/" + npcId + ".json"));
@@ -125,6 +148,16 @@ public final class HubScreen extends BaseScreen {
                 notice = "Не удалось открыть диалог: " + e.getMessage();
             }
         });
+    }
+
+    private Optional<String> nearbyNpc() {
+        for (Point neighbour : movement.cell().neighbors4()) {
+            Optional<String> id = world.npcAt(neighbour);
+            if (id.isPresent()) {
+                return id;
+            }
+        }
+        return Optional.empty();
     }
 
     private void handleDialogueInput() {
@@ -167,13 +200,24 @@ public final class HubScreen extends BaseScreen {
 
         ctx.batch.setProjectionMatrix(worldCamera.combined);
         ctx.batch.begin();
-        drawActor(heroRegion, world.heroPosition(), Color.WHITE);
+        drawHero();
         for (Map.Entry<Point, String> npc : world.npcs().entrySet()) {
             drawActor(heroRegion, npc.getKey(), npcColor(npc.getValue()));
         }
         drawActor(portalRegion, world.portalPosition(), Color.WHITE);
         ctx.batch.setColor(Color.WHITE);
         ctx.batch.end();
+    }
+
+    private void drawHero() {
+        if (heroRegion == null) {
+            return;
+        }
+        ctx.batch.setColor(Color.WHITE);
+        ctx.batch.draw(heroRegion,
+                movement.x() * TILE - TILE / 2f,
+                (world.map().height() - movement.y()) * TILE - TILE / 2f,
+                TILE, TILE);
     }
 
     private void drawActor(TextureRegion region, Point cell, Color color) {
@@ -205,7 +249,8 @@ public final class HubScreen extends BaseScreen {
             ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 10);
             ctx.font.draw(ctx.batch, "Поколение: " + meta.generation() + "   Казна: " + meta.gold()
                     + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 34);
-            ctx.font.draw(ctx.batch, "Стрелки/WASD — движение, E — диалог, Esc — меню", 12, 28);
+            ctx.font.draw(ctx.batch,
+                    "Стрелки/WASD — движение (удерживайте), E — диалог, Esc — меню", 12, 28);
             if (notice != null) {
                 ctx.font.setColor(Color.SALMON);
                 ctx.font.draw(ctx.batch, notice, 12, 50);
