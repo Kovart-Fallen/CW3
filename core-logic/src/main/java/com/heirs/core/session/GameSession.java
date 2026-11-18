@@ -32,7 +32,7 @@ public final class GameSession {
     private final BalanceConfig balance;
     private final RunStarter starter;
     private final HeirGenerator heirGenerator;
-    private final RunFactory runFactory = new RunFactory();
+    private final RunFactory runFactory;
     private final GameFlow flow = new GameFlow();
 
     private RunState run;
@@ -41,7 +41,12 @@ public final class GameSession {
     private List<Heir> offers = List.of();
 
     public GameSession(MetaProgress meta, BalanceConfig balance) {
-        this(meta, balance, new RunFactory()::startRun, new HeirGenerator());
+        this(meta, balance, new RunFactory());
+    }
+
+    /** Сессия с внедрённой фабрикой этажей (например, с шаблонами Tiled). */
+    public GameSession(MetaProgress meta, BalanceConfig balance, RunFactory runFactory) {
+        this(meta, balance, runFactory, runFactory::startRun, new HeirGenerator());
     }
 
     /** Конструктор с внедрением источника забега и генератора наследников (тесты, сохранения). */
@@ -50,8 +55,18 @@ public final class GameSession {
             BalanceConfig balance,
             RunStarter starter,
             HeirGenerator heirGenerator) {
+        this(meta, balance, new RunFactory(), starter, heirGenerator);
+    }
+
+    private GameSession(
+            MetaProgress meta,
+            BalanceConfig balance,
+            RunFactory runFactory,
+            RunStarter starter,
+            HeirGenerator heirGenerator) {
         this.meta = Objects.requireNonNull(meta, "meta");
         this.balance = Objects.requireNonNull(balance, "balance");
+        this.runFactory = Objects.requireNonNull(runFactory, "runFactory");
         this.starter = Objects.requireNonNull(starter, "starter");
         this.heirGenerator = Objects.requireNonNull(heirGenerator, "heirGenerator");
     }
@@ -62,6 +77,11 @@ public final class GameSession {
 
     public BalanceConfig balance() {
         return balance;
+    }
+
+    /** Фабрика этажей, используемая сессией (нужна realtime-слою для спуска). */
+    public RunFactory runFactory() {
+        return runFactory;
     }
 
     public GamePhase phase() {

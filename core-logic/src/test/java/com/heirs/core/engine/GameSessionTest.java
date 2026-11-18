@@ -74,6 +74,19 @@ class GameSessionTest {
     }
 
     @Test
+    void injectedRunFactory_isUsedForNewRunAndDescent() {
+        RunFactory templated = RunFactory.withRoomTemplates(1.0);
+        GameSession session = new GameSession(
+                meta(5L), BalanceConfig.defaults(), templated);
+
+        session.transition(GamePhase.HUB);
+        RunState run = session.startRun();
+
+        assertThat(session.runFactory()).isSameAs(templated);
+        assertThat(run.level().templateRooms()).isNotEmpty();
+    }
+
+    @Test
     void startRun_isDeterministicFromMasterSeedAndGeneration() {
         GameSession first = session(meta(77L));
         first.transition(GamePhase.HUB);

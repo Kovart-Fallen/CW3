@@ -1,28 +1,67 @@
 package com.heirs.core.dungeon;
 
+import com.heirs.core.pathfinding.Pathfinder;
 import com.heirs.core.rng.GameRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Генератор этажа: случайные непересекающиеся комнаты, соединённые Г-образными коридорами.
  *
- * <p>Гарантии (проверяются тестами): результат полностью определяется (seed, params); все комнаты
- * в границах карты и не пересекаются (зазор 1 клетка); все проходимые клетки связны; старт и
- * лестница — разные проходимые клетки; лестница ровно одна; внешняя рамка карты — стены.
+ * <p>Гарантии (проверяются тестами): результат полностью определяется (seed, params, шаблоны);
+ * все комнаты в границах карты и не пересекаются (зазор 1 клетка); все проходимые клетки связны;
+ * старт и лестница — разные проходимые клетки; лестница ровно одна; внешняя рамка карты — стены.
  *
- * <p>Шаблоны комнат из Tiled в базовой версии НЕ используются (ТЗ, раздел 11).
+ * <p>С этапа 13 генератор умеет с вероятностью {@code templateChance} заменять комнату шаблоном
+ * из Tiled. Коридоры подводятся к дверям шаблона, а не к центру комнаты; для базового режима
+ * (без шаблонов) сохраняется прежний алгоритм.
  */
 public final class DungeonGenerator {
+
+    public static final double DEFAULT_TEMPLATE_CHANCE = 0.35;
 
     private static final int ROOM_MARGIN = 1;
     private static final int ATTEMPTS_PER_ROOM = 30;
     private static final int MAX_RESTARTS = 8;
 
+    private final List<RoomTemplate> templates;
+    private final double templateChance;
+
+    /** Базовый генератор без шаблонов; поведение этапов 1–12 не меняется. */
+    public DungeonGenerator() {
+        this(List.of(), 0.0);
+    }
+
+    /**
+     * @param templates шаблоны Tiled; каждый должен проходить {@link RoomTemplateValidator}
+     * @param templateChance вероятность использовать подходящий шаблон вместо обычной комнаты
+     */
+    public DungeonGenerator(List<RoomTemplate> templates, double templateChance) {
+        this.templates = List.copyOf(Objects.requireNonNull(templates, "templates"));
+        if (templateChance < 0.0 || templateChance > 1.0) {
+            throw new IllegalArgumentException(
+                    "templateChance must be in [0, 1]: " + templateChance);
+        }
+        for (RoomTemplate template : this.templates) {
+            RoomTemplateValidator.validate(template, Integer.MAX_VALUE);
+        }
+        this.templateChance = templateChance;
+    }
+
+    /** Генератор с встроенными шаблонами из {@code assets/rooms}. */
+    public static DungeonGenerator withBundledTemplates(double templateChance) {
+        return new DungeonGenerator(RoomTemplateLoader.loadBundled(), templateChance);
+    }
+
     public DungeonLevel generate(long seed, DungeonParams params) {
+        Objects.requireNonNull(params, "params");
         GameRandom rnd = new GameRandom(seed);
         for (int restart = 0; restart < MAX_RESTARTS; restart++) {
-            DungeonLevel level = tryGenerate(seed, rnd, params);
+            DungeonLevel level = templates.isEmpty() || templateChance == 0.0
+                    ? tryGenerateClassic(seed, rnd, params)
+                    : tryGenerateTemplated(seed, rnd, params);
             if (level != null) {
                 return level;
             }
@@ -30,7 +69,7 @@ public final class DungeonGenerator {
         throw new IllegalStateException("could not place two rooms for seed " + seed + ", " + params);
     }
 
-    private DungeonLevel tryGenerate(long seed, GameRandom rnd, DungeonParams p) {
+    private DungeonLevel tryGenerateClassic(long seed, GameRandom rnd, DungeonParams p) {
         Grid grid = new Grid(p.width(), p.height());
         List<Room> rooms = new ArrayList<>();
 
@@ -42,14 +81,7 @@ public final class DungeonGenerator {
             int ry = rnd.nextInt(1, p.height() - rh - 1);
             Room room = new Room(rx, ry, rw, rh);
 
-            boolean overlaps = false;
-            for (Room other : rooms) {
-                if (room.intersects(other, ROOM_MARGIN)) {
-                    overlaps = true;
-                    break;
-                }
-            }
-            if (overlaps) {
+            if (overlaps(room, rooms)) {
                 continue;
             }
 
@@ -70,10 +102,265 @@ public final class DungeonGenerator {
         return new DungeonLevel(seed, grid, rooms, start, stairs);
     }
 
+    private DungeonLevel tryGenerateTemplated(long seed, GameRandom rnd, DungeonParams p) {
+        Grid grid = new Grid(p.width(), p.height());
+        List<PlacedRoom> placed = new ArrayList<>();
+
+        int templateAttempts = p.maxRooms() * ATTEMPTS_PER_ROOM * 2;
+        int attempts = p.maxRooms() * ATTEMPTS_PER_ROOM * 6;
+        for (int i = 0; i < attempts && placed.size() < p.maxRooms(); i++) {
+            RoomTemplate template = i < templateAttempts ? chooseTemplate(p, rnd) : null;
+            int rw = template == null
+                    ? rnd.nextInt(p.minRoomSize(), p.maxRoomSize())
+                    : template.width();
+            int rh = template == null
+                    ? rnd.nextInt(p.minRoomSize(), p.maxRoomSize())
+                    : template.height();
+            int rx = rnd.nextInt(1, p.width() - rw - 1);
+            int ry = rnd.nextInt(1, p.height() - rh - 1);
+            Room room = new Room(rx, ry, rw, rh);
+
+            List<Room> rooms = roomsOf(placed);
+            if (overlaps(room, rooms)) {
+                continue;
+            }
+            placed.add(new PlacedRoom(room, template));
+        }
+        if (placed.size() < 2) {
+            return null;
+        }
+
+        boolean[] roomCells = new boolean[p.width() * p.height()];
+        for (PlacedRoom room : placed) {
+            carveRoom(grid, room);
+            if (room.template() != null) {
+                markRoom(roomCells, p.width(), room.room());
+            }
+        }
+
+        for (int i = 1; i < placed.size(); i++) {
+            if (!connect(grid, placed, i, p, roomCells)) {
+                return null;
+            }
+        }
+
+        Point start = representative(placed.get(0));
+        Point stairs = representative(placed.get(placed.size() - 1));
+        if (start.equals(stairs) || !grid.isWalkable(start) || !grid.isWalkable(stairs)) {
+            return null;
+        }
+        grid.set(stairs, Tile.STAIRS_DOWN);
+
+        List<Room> rooms = roomsOf(placed);
+        List<RoomTemplatePlacement> templateRooms = new ArrayList<>();
+        for (PlacedRoom room : placed) {
+            if (room.template() != null) {
+                templateRooms.add(new RoomTemplatePlacement(room.room(), room.template()));
+            }
+        }
+        return new DungeonLevel(seed, grid, rooms, start, stairs, templateRooms);
+    }
+
+    private RoomTemplate chooseTemplate(DungeonParams p, GameRandom rnd) {
+        if (!rnd.chance(templateChance)) {
+            return null;
+        }
+        List<RoomTemplate> fitting = new ArrayList<>();
+        for (RoomTemplate template : templates) {
+            if (template.width() >= p.minRoomSize()
+                    && template.height() >= p.minRoomSize()
+                    && template.width() <= p.maxRoomSize()
+                    && template.height() <= p.maxRoomSize()
+                    && template.width() <= p.width() - 2
+                    && template.height() <= p.height() - 2) {
+                fitting.add(template);
+            }
+        }
+        return fitting.isEmpty() ? null : rnd.pick(fitting);
+    }
+
+    private boolean connect(
+            Grid grid, List<PlacedRoom> placed, int index, DungeonParams p, boolean[] roomCells) {
+        PlacedRoom previous = placed.get(index - 1);
+        PlacedRoom next = placed.get(index);
+        Link from = link(previous, next.room().center(), p, roomCells);
+        Link to = link(next, previous.room().center(), p, roomCells);
+        if (from == null || to == null) {
+            return false;
+        }
+        Grid mask = routingMask(p, roomCells);
+        Optional<List<Point>> path = Pathfinder.findPath(mask, from.outside(), to.outside());
+        if (path.isEmpty()) {
+            return false;
+        }
+        grid.set(from.outside(), Tile.FLOOR);
+        grid.set(to.outside(), Tile.FLOOR);
+        for (Point cell : path.get()) {
+            grid.set(cell, Tile.FLOOR);
+        }
+        return true;
+    }
+
+    private static Grid routingMask(DungeonParams p, boolean[] roomCells) {
+        Grid mask = new Grid(p.width(), p.height());
+        for (int y = 1; y < p.height() - 1; y++) {
+            for (int x = 1; x < p.width() - 1; x++) {
+                if (!roomCells[y * p.width() + x]) {
+                    mask.set(x, y, Tile.FLOOR);
+                }
+            }
+        }
+        return mask;
+    }
+
+    private Link link(PlacedRoom placed, Point target, DungeonParams p, boolean[] roomCells) {
+        Room room = placed.room();
+        if (placed.template() == null) {
+            Point center = room.center();
+            return new Link(center, center);
+        }
+        List<Point> insideCandidates = new ArrayList<>();
+        for (Point local : placed.template().doors()) {
+            insideCandidates.add(placed.world(local));
+        }
+
+        Link best = null;
+        for (Point inside : insideCandidates) {
+            for (Point direction : outwardDirections(room, inside)) {
+                Point outside = new Point(inside.x() + direction.x(), inside.y() + direction.y());
+                if (!validOutside(outside, p, roomCells)) {
+                    continue;
+                }
+                Link candidate = new Link(inside, outside);
+                if (best == null || candidate.outside().manhattan(target)
+                        < best.outside().manhattan(target)) {
+                    best = candidate;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static List<Point> outwardDirections(Room room, Point inside) {
+        List<Point> directions = new ArrayList<>(2);
+        if (inside.x() == room.x()) {
+            directions.add(new Point(-1, 0));
+        }
+        if (inside.x() == room.x() + room.w() - 1) {
+            directions.add(new Point(1, 0));
+        }
+        if (inside.y() == room.y()) {
+            directions.add(new Point(0, -1));
+        }
+        if (inside.y() == room.y() + room.h() - 1) {
+            directions.add(new Point(0, 1));
+        }
+        return directions;
+    }
+
+    private static void addBoundaryCells(Room room, List<Point> cells) {
+        for (int x = room.x(); x < room.x() + room.w(); x++) {
+            cells.add(new Point(x, room.y()));
+            cells.add(new Point(x, room.y() + room.h() - 1));
+        }
+        for (int y = room.y() + 1; y < room.y() + room.h() - 1; y++) {
+            cells.add(new Point(room.x(), y));
+            cells.add(new Point(room.x() + room.w() - 1, y));
+        }
+    }
+
+
+    private static boolean validOutside(Point point, DungeonParams p, boolean[] roomCells) {
+        if (point.x() < 1 || point.y() < 1
+                || point.x() >= p.width() - 1 || point.y() >= p.height() - 1) {
+            return false;
+        }
+        return !roomCells[point.y() * p.width() + point.x()];
+    }
+
+    private static long distance(Point a, Point b) {
+        return a.manhattan(b);
+    }
+
+    private static Point representative(PlacedRoom placed) {
+        if (placed.template() == null) {
+            return placed.room().center();
+        }
+        RoomTemplate template = placed.template();
+        Point center = new Point(template.width() / 2, template.height() / 2);
+        Point bestAny = null;
+        Point bestInterior = null;
+        long bestAnyDistance = Long.MAX_VALUE;
+        long bestInteriorDistance = Long.MAX_VALUE;
+        for (int y = 0; y < template.height(); y++) {
+            for (int x = 0; x < template.width(); x++) {
+                if (!template.isWalkable(x, y)) {
+                    continue;
+                }
+                Point local = new Point(x, y);
+                long distance = distance(local, center);
+                boolean door = template.doors().contains(local);
+                if (!door && distance < bestInteriorDistance) {
+                    bestInteriorDistance = distance;
+                    bestInterior = local;
+                }
+                if (distance < bestAnyDistance) {
+                    bestAnyDistance = distance;
+                    bestAny = local;
+                }
+            }
+        }
+        Point chosen = bestInterior != null ? bestInterior : bestAny;
+        if (chosen == null) {
+            throw new IllegalStateException("template '" + template.name() + "' has no walkable cells");
+        }
+        return placed.world(chosen);
+    }
+
+    private static void markRoom(boolean[] roomCells, int width, Room room) {
+        for (int y = room.y(); y < room.y() + room.h(); y++) {
+            for (int x = room.x(); x < room.x() + room.w(); x++) {
+                roomCells[y * width + x] = true;
+            }
+        }
+    }
+
+    private static List<Room> roomsOf(List<PlacedRoom> placed) {
+        List<Room> rooms = new ArrayList<>(placed.size());
+        for (PlacedRoom room : placed) {
+            rooms.add(room.room());
+        }
+        return rooms;
+    }
+
+    private static boolean overlaps(Room room, List<Room> rooms) {
+        for (Room other : rooms) {
+            if (room.intersects(other, ROOM_MARGIN)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void carveRoom(Grid grid, Room room) {
         for (int y = room.y(); y < room.y() + room.h(); y++) {
             for (int x = room.x(); x < room.x() + room.w(); x++) {
                 grid.set(x, y, Tile.FLOOR);
+            }
+        }
+    }
+
+    private static void carveRoom(Grid grid, PlacedRoom placed) {
+        Room room = placed.room();
+        RoomTemplate template = placed.template();
+        if (template == null) {
+            carveRoom(grid, room);
+            return;
+        }
+        for (int y = 0; y < room.h(); y++) {
+            for (int x = 0; x < room.w(); x++) {
+                grid.set(room.x() + x, room.y() + y,
+                        template.isWalkable(x, y) ? Tile.FLOOR : Tile.WALL);
             }
         }
     }
@@ -99,5 +386,15 @@ public final class DungeonGenerator {
         for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
             grid.set(x, y, Tile.FLOOR);
         }
+    }
+
+    private record PlacedRoom(Room room, RoomTemplate template) {
+
+        private Point world(Point local) {
+            return new Point(room.x() + local.x(), room.y() + local.y());
+        }
+    }
+
+    private record Link(Point inside, Point outside) {
     }
 }

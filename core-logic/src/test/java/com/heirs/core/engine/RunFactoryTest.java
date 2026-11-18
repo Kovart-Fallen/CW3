@@ -137,6 +137,33 @@ class RunFactoryTest {
     }
 
     @Test
+    void withRoomTemplates_generatesTemplateFloorsDeterministically() {
+        RunFactory templated = RunFactory.withRoomTemplates(1.0);
+
+        RunState first = templated.startRun(4242L, heir);
+        RunState second = templated.startRun(4242L, heir);
+
+        assertThat(first.level().templateRooms()).isNotEmpty();
+        assertThat(first.stateHash()).isEqualTo(second.stateHash());
+        assertThat(Invariants.violations(first)).isEmpty();
+
+        templated.enterFloor(first, 2);
+
+        assertThat(first.level().templateRooms()).isNotEmpty();
+        assertThat(Invariants.violations(first)).isEmpty();
+    }
+
+    @Test
+    void withRoomTemplatesDefaultChance_loadsTemplates() {
+        RunFactory templated = RunFactory.withRoomTemplates();
+
+        RunState state = templated.startRun(4242L, heir);
+
+        assertThat(state).isNotNull();
+        assertThat(state.level()).isNotNull();
+    }
+
+    @Test
     void everyPopulatedFloor_passesInvariants() {
         for (long seed = 0; seed < 200; seed++) {
             RunState state = factory.startRun(seed, heir);

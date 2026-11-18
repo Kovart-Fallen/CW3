@@ -19,6 +19,12 @@ dependencies {
 // Реальные файлы из assets/ (hub.tmx, диалоги) доступны тестам как ресурсы classpath:
 // maps/hub.tmx, dialogues/blacksmith.json, ...
 sourceSets {
+    main {
+        resources {
+            srcDir rootProject.file('assets')
+            include 'rooms/**'
+        }
+    }
     test {
         resources.srcDir rootProject.file('assets')
     }

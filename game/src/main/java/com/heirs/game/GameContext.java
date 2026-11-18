@@ -3,6 +3,7 @@ package com.heirs.game;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.heirs.core.engine.RunFactory;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Heir;
@@ -70,7 +71,7 @@ public final class GameContext {
         if (loaded == null) {
             throw new IllegalStateException("no valid save to continue");
         }
-        session = new GameSession(loaded, balance);
+        session = new GameSession(loaded, balance, RunFactory.withRoomTemplates());
     }
 
     /**
@@ -84,7 +85,7 @@ public final class GameContext {
         }
         MetaProgress meta = new MetaProgress(System.nanoTime());
         meta.setHeir(new Heir("Основатель", HeroClass.WARRIOR, Ability.DASH));
-        session = new GameSession(meta, balance);
+        session = new GameSession(meta, balance, RunFactory.withRoomTemplates());
         loaded = meta;
         save();
     }

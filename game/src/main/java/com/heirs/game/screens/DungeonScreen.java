@@ -56,7 +56,7 @@ public final class DungeonScreen extends BaseScreen {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
         run = ctx.session.run().orElseThrow(
                 () -> new IllegalStateException("dungeon screen requires an active run"));
-        dungeon = new RealtimeDungeon(run, ctx.session.balance());
+        dungeon = new RealtimeDungeon(run, ctx.session.balance(), ctx.session.runFactory());
         tiles = texture("tilesets/tiles.png");
         actors = texture("sprites/actors.png");
         wall = region(tiles, 0);

@@ -125,6 +125,100 @@ class RealtimeDungeonTest {
     }
 
     @Test
+    void gettersExposeContinuousPositionsAndCooldowns() {
+        Hero hero = TestStates.hero(new Point(2, 2), 30, 30, 5, 0);
+        Enemy enemy = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        RunState state = state(hero, List.of(enemy), List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        assertThat(dungeon.heroX()).isEqualTo(2.5f);
+        assertThat(dungeon.heroY()).isEqualTo(2.5f);
+        assertThat(dungeon.enemyX(enemy)).isEqualTo(3.5f);
+        assertThat(dungeon.enemyY(enemy)).isEqualTo(2.5f);
+        assertThat(dungeon.attackCooldown()).isZero();
+        assertThat(dungeon.abilityCooldown()).isZero();
+        assertThat(dungeon.isFinished()).isFalse();
+
+        dungeon.update(0.02f, 0f, 0f);
+
+        assertThat(dungeon.attackCooldown()).isGreaterThan(0f);
+        assertThat(dungeon.drainEvents()).isNotEmpty();
+        assertThat(dungeon.drainEvents()).as("повторный drain событий пуст").isEmpty();
+    }
+
+    @Test
+    void shieldAbsorbsEnemyAttack_withoutAddingDamage() {
+        Hero hero = new Hero(
+                "Воин", HeroClass.WARRIOR, Ability.SHIELD, new Point(2, 2),
+                30, 30, 1, 0, 1, 0, 0, HeirTrait.NONE);
+        hero.activateShield();
+        Enemy enemy = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 5, 0);
+        RunState state = state(hero, List.of(enemy), List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        dungeon.update(0.02f, 0f, 0f);
+
+        assertThat(hero.hp()).isEqualTo(30);
+        assertThat(dungeon.drainEvents()).anyMatch(event ->
+                event instanceof GameEvent.ShieldAbsorbed absorbed && absorbed.amount() == 5);
+    }
+
+    @Test
+    void dashIntoWall_stopsBeforeWall() {
+        Hero hero = new Hero(
+                "Воин", HeroClass.WARRIOR, Ability.DASH, new Point(1, 1),
+                30, 30, 5, 0, 1, 0, 0, HeirTrait.NONE);
+        RunState state = state(hero, List.of(), List.of());
+        state.grid().set(2, 1, com.heirs.core.dungeon.Tile.WALL);
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        assertThat(dungeon.useAbility()).isTrue();
+        assertThat(dungeon.heroX()).isLessThan(2f);
+        assertThat(dungeon.heroY()).isEqualTo(1.5f);
+        assertThat(hero.position()).isEqualTo(new Point(1, 1));
+        assertThat(dungeon.abilityCooldown()).isGreaterThan(0f);
+    }
+
+    @Test
+    void wallOnEast_slidesNorthAlongWall() {
+        Hero hero = TestStates.warrior(new Point(2, 2));
+        RunState state = state(hero, List.of(), List.of());
+        state.grid().set(3, 2, com.heirs.core.dungeon.Tile.WALL);
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        dungeon.update(0.1f, 1f, -1f);
+
+        assertThat(dungeon.heroX()).isLessThan(3f).isGreaterThan(2.5f);
+        assertThat(dungeon.heroY()).isLessThan(2.5f);
+    }
+
+    @Test
+    void descendOffStairs_isRejected() {
+        Hero hero = TestStates.warrior(new Point(2, 2));
+        RunState state = state(hero, List.of(), List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        assertThat(dungeon.onStairs()).isFalse();
+        assertThat(dungeon.descend()).isFalse();
+        assertThat(state.depth()).isEqualTo(1);
+    }
+
+    @Test
+    void movingIntoOuterCorner_stopsAtWall() {
+        Hero hero = TestStates.warrior(new Point(1, 1));
+        RunState state = state(hero, List.of(), List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        for (int i = 0; i < 10; i++) {
+            dungeon.update(0.1f, -1f, -1f);
+        }
+
+        assertThat(dungeon.heroX()).isGreaterThanOrEqualTo(1.28f);
+        assertThat(dungeon.heroY()).isGreaterThanOrEqualTo(1.28f);
+        assertThat(hero.position()).isEqualTo(new Point(1, 1));
+    }
+
+    @Test
     void descentResetsActorsAndDepth() {
         Hero hero = TestStates.warrior(new Point(8, 6));
         RunState state = TestStates.state(
@@ -139,6 +233,8 @@ class RealtimeDungeonTest {
 
         assertThat(state.depth()).isEqualTo(2);
         assertThat(hero.position()).isEqualTo(state.level().start());
+        assertThat(dungeon.heroX()).isEqualTo(state.level().start().x() + 0.5f);
+        assertThat(dungeon.heroY()).isEqualTo(state.level().start().y() + 0.5f);
         assertThat(dungeon.drainEvents())
                 .containsExactly(new GameEvent.Descended(1, 2));
     }
@@ -175,6 +271,25 @@ class RealtimeDungeonTest {
         RealtimeDungeon dashDungeon = new RealtimeDungeon(dashState, FIXED);
         assertThat(dashDungeon.useAbility()).isTrue();
         assertThat(dashDungeon.heroX()).isGreaterThan(2.5f);
+        assertThat(dasher.position()).isEqualTo(new Point(5, 2));
+        assertThat(dashDungeon.abilityCooldown()).isGreaterThan(0f);
+    }
+
+    @Test
+    void descend_usesInjectedFloorTransition() {
+        Hero hero = TestStates.warrior(new Point(8, 6));
+        RunState state = TestStates.state(
+                TestStates.level(1, TestStates.START, TestStates.STAIRS),
+                hero,
+                List.of(),
+                List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(
+                state, FIXED, RunFactory.withRoomTemplates(1.0));
+
+        assertThat(dungeon.descend()).isTrue();
+
+        assertThat(state.depth()).isEqualTo(2);
+        assertThat(state.level().templateRooms()).isNotEmpty();
     }
 
     @Test
