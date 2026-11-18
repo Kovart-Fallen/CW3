@@ -91,6 +91,21 @@ class RealtimeDungeonTest {
     }
 
     @Test
+    void enemyReachesIntermediateWaypoint_withoutCrashing() {
+        Hero hero = TestStates.hero(new Point(2, 2), 100, 100, 0, 0);
+        Enemy enemy = new Enemy(1, EnemyType.RAT, new Point(8, 2), 100, 100, 3, 0);
+        RunState state = state(hero, List.of(enemy), List.of());
+        RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
+
+        for (int i = 0; i < 40; i++) {
+            dungeon.update(0.1f, 0f, 0f);
+        }
+
+        assertThat(dungeon.enemyX(enemy)).isLessThan(8.5f);
+        assertThat(hero.hp()).isLessThan(100);
+    }
+
+    @Test
     void picksUpGoldAndItemsOnCell() {
         Hero hero = TestStates.warrior(new Point(2, 2));
         RunState state = state(
