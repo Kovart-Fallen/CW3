@@ -94,6 +94,15 @@ class InputMapperTest {
     }
 
     @Test
+    void heldDirection_isAvailableForContinuousMovement() {
+        Input input = mock(Input.class);
+        when(input.isKeyPressed(Input.Keys.D)).thenReturn(true);
+
+        assertThat(InputMapper.directionHeld(input)).isEqualTo(Direction.EAST);
+        assertThat(InputMapper.direction(input)).isNull();
+    }
+
+    @Test
     void unknownOrEmptyInput_givesNoCommand() {
         assertThat(new InputMapper().poll(input())).isEmpty();
         assertThat(new InputMapper().poll(input(Input.Keys.X))).isEmpty();

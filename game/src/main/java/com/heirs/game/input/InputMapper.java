@@ -28,7 +28,10 @@ public final class InputMapper {
             abilityMode = true;
             return Optional.empty();
         }
-        Direction direction = direction(input);
+        Direction direction = abilityMode ? directionHeld(input) : direction(input);
+        if (direction == null && abilityMode) {
+            direction = direction(input);
+        }
         if (direction != null) {
             if (abilityMode) {
                 abilityMode = false;
@@ -54,18 +57,31 @@ public final class InputMapper {
     }
 
     public static Direction direction(Input input) {
-        if (input.isKeyJustPressed(Input.Keys.UP) || input.isKeyJustPressed(Input.Keys.W)) {
+        return direction(input, false);
+    }
+
+    /** Направление по удерживаемым клавишам — для непрерывного движения. */
+    public static Direction directionHeld(Input input) {
+        return direction(input, true);
+    }
+
+    private static Direction direction(Input input, boolean held) {
+        if (pressed(input, Input.Keys.UP, held) || pressed(input, Input.Keys.W, held)) {
             return Direction.NORTH;
         }
-        if (input.isKeyJustPressed(Input.Keys.RIGHT) || input.isKeyJustPressed(Input.Keys.D)) {
+        if (pressed(input, Input.Keys.RIGHT, held) || pressed(input, Input.Keys.D, held)) {
             return Direction.EAST;
         }
-        if (input.isKeyJustPressed(Input.Keys.DOWN) || input.isKeyJustPressed(Input.Keys.S)) {
+        if (pressed(input, Input.Keys.DOWN, held) || pressed(input, Input.Keys.S, held)) {
             return Direction.SOUTH;
         }
-        if (input.isKeyJustPressed(Input.Keys.LEFT) || input.isKeyJustPressed(Input.Keys.A)) {
+        if (pressed(input, Input.Keys.LEFT, held) || pressed(input, Input.Keys.A, held)) {
             return Direction.WEST;
         }
         return null;
+    }
+
+    private static boolean pressed(Input input, int key, boolean held) {
+        return held ? input.isKeyPressed(key) : input.isKeyJustPressed(key);
     }
 }
