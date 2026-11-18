@@ -12,6 +12,7 @@ import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.engine.Command;
+import com.heirs.core.engine.Direction;
 import com.heirs.core.engine.RunState;
 import com.heirs.core.engine.TurnResult;
 import com.heirs.core.entity.Enemy;
@@ -32,8 +33,12 @@ import java.util.Optional;
 public final class DungeonScreen extends BaseScreen {
 
     private static final int TILE = 16;
-    private static final int VIEW_TILES_W = 64;
-    private static final int VIEW_TILES_H = 40;
+    private static final int MAP_TILES_W = 64;
+    private static final int MAP_TILES_H = 40;
+    private static final int VIEW_TILES_W = 40;
+    private static final int VIEW_TILES_H = 25;
+    private static final float ANIM_TIME = 0.12f;
+    private static final float MOVE_REPEAT = 0.13f;
     private static final Color EXPLORED_TINT = new Color(0.30f, 0.30f, 0.36f, 1f);
 
     private final RunState run;
@@ -54,6 +59,16 @@ public final class DungeonScreen extends BaseScreen {
 
     private boolean paused;
     private int pauseSelection;
+    private float moveCooldown;
+
+    private float visualX;
+    private float visualY;
+    private float animFromX;
+    private float animFromY;
+    private float animToX;
+    private float animToY;
+    private float animElapsed;
+    private float animDuration;
 
     public DungeonScreen(HeirsGame game) {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
@@ -70,6 +85,9 @@ public final class DungeonScreen extends BaseScreen {
         goblinSprite = region(actors, 3);
         goldSprite = region(actors, 4);
         potionSprite = region(actors, 6);
+        visualX = run.hero().position().x() + 0.5f;
+        visualY = run.hero().position().y() + 0.5f;
+        snapVisual();
     }
 
     private static Texture texture(String path) {
@@ -93,23 +111,35 @@ public final class DungeonScreen extends BaseScreen {
             if (handleGlobalKeys()) {
                 return;
             }
-            Optional<Command> command = input.poll(Gdx.input);
-            if (command.isPresent()) {
-                TurnResult result = ctx.session.turn(command.get());
-                log.accept(result.events());
-                if (ctx.session.phase() == GamePhase.RUN_SUMMARY) {
-                    ctx.save();
-                    game.goTo(GamePhase.RUN_SUMMARY);
-                    return;
-                }
+            processInput(delta);
+            if (game.getScreen() != this) {
+                return;
             }
         }
 
+        updateVisual(delta);
+        updateCamera();
         clear(0.02f, 0.02f, 0.03f);
         drawWorld();
         drawHud();
         if (paused) {
             drawPause();
+        }
+    }
+
+    private void processInput(float delta) {
+        moveCooldown = Math.max(0f, moveCooldown - delta);
+        Optional<Command> command = input.poll(Gdx.input);
+        if (command.isPresent() && !(command.get() instanceof Command.Move)) {
+            execute(command.get());
+            return;
+        }
+        if (input.isAbilityMode()) {
+            return;
+        }
+        Direction held = InputMapper.directionHeld(Gdx.input);
+        if (held != null && moveCooldown <= 0f) {
+            execute(new Command.Move(held));
         }
     }
 
@@ -125,6 +155,69 @@ public final class DungeonScreen extends BaseScreen {
             return false;
         }
         return false;
+    }
+
+    private void execute(Command command) {
+        Point before = run.hero().position();
+        int depth = run.depth();
+        TurnResult result = ctx.session.turn(command);
+        log.accept(result.events());
+        moveCooldown = MOVE_REPEAT;
+        if (ctx.session.phase() == GamePhase.RUN_SUMMARY) {
+            ctx.save();
+            game.goTo(GamePhase.RUN_SUMMARY);
+            return;
+        }
+        if (run.depth() != depth) {
+            snapVisual();
+        } else if (!run.hero().position().equals(before)) {
+            startAnimation(before, run.hero().position());
+        }
+    }
+
+    private void startAnimation(Point from, Point to) {
+        animFromX = visualX;
+        animFromY = visualY;
+        animToX = to.x() + 0.5f;
+        animToY = to.y() + 0.5f;
+        animElapsed = 0f;
+        animDuration = ANIM_TIME * Math.max(1, from.manhattan(to));
+    }
+
+    private void snapVisual() {
+        visualX = run.hero().position().x() + 0.5f;
+        visualY = run.hero().position().y() + 0.5f;
+        animFromX = visualX;
+        animFromY = visualY;
+        animToX = visualX;
+        animToY = visualY;
+        animElapsed = 1f;
+        animDuration = 1f;
+    }
+
+    private void updateVisual(float delta) {
+        if (animElapsed >= 1f) {
+            visualX = animToX;
+            visualY = animToY;
+            return;
+        }
+        animElapsed = Math.min(1f, animElapsed + delta / animDuration);
+        float t = animElapsed * animElapsed * (3f - 2f * animElapsed);
+        visualX = animFromX + (animToX - animFromX) * t;
+        visualY = animFromY + (animToY - animFromY) * t;
+    }
+
+    private void updateCamera() {
+        float halfW = VIEW_TILES_W * TILE / 2f;
+        float halfH = VIEW_TILES_H * TILE / 2f;
+        float mapW = MAP_TILES_W * TILE;
+        float mapH = MAP_TILES_H * TILE;
+        float x = visualX * TILE;
+        float y = (MAP_TILES_H - visualY) * TILE;
+        x = Math.max(halfW, Math.min(mapW - halfW, x));
+        y = Math.max(halfH, Math.min(mapH - halfH, y));
+        worldCamera.position.set(x, y, 0f);
+        worldCamera.update();
     }
 
     private void handlePause() {
@@ -188,14 +281,18 @@ public final class DungeonScreen extends BaseScreen {
             };
             draw(sprite, enemy.position(), Color.WHITE);
         }
-        draw(heroSprite, run.hero().position(), Color.WHITE);
+        ctx.batch.setColor(Color.WHITE);
+        ctx.batch.draw(heroSprite,
+                visualX * TILE - TILE / 2f,
+                (MAP_TILES_H - visualY) * TILE - TILE / 2f,
+                TILE, TILE);
         ctx.batch.end();
     }
 
     private void draw(TextureRegion region, Point cell, Color color) {
         ctx.batch.setColor(color);
         ctx.batch.draw(region, cell.x() * TILE,
-                (VIEW_TILES_H - 1 - cell.y()) * TILE, TILE, TILE);
+                (MAP_TILES_H - 1 - cell.y()) * TILE, TILE, TILE);
         ctx.batch.setColor(Color.WHITE);
     }
 

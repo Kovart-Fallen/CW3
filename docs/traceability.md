@@ -56,7 +56,7 @@
 | FR-MENU-01 | MainMenuScreen: стрелки/Enter, три пункта | Ручн. TC-001 |
 | FR-MENU-04 | DungeonScreen пауза по Esc и выход из забега через подтверждение | Ручн. TC-008 |
 | FR-UI-01 | GameAssetsHeadlessTest.fontContainsCyrillicGlyphs; FontFactory | Авто: headless FreeType + кириллица; UI — TC-010 |
-| FR-UI-02 | InputMapperTest (стрелки/WASD, Space+стрелка, Wait, Descend, Esc) | Авто: Mockito Input; UI — TC-004 |
+| FR-UI-02 | InputMapperTest (стрелки/WASD, held direction, Space+стрелка, Wait, Descend, Esc); DungeonScreen плавное движение и камера | Авто: Mockito Input; UI — TC-004/TC-014 |
 | FR-UI-03 | EventLogTest (последние 5 событий); DungeonScreen HUD (включая инвентарь) | Авто: журнал; HUD — TC-005 |
 | FR-MENU-02 | MainMenuScreen: `hasContinue`/disabled пункт; `GameContext.loadSaveAtStartup` | Ручная проверка UI (логика загрузки — FR-SAV-01/04) |
 | FR-MENU-03 | JsonSaveRepositoryTest.backup_*; MainMenuScreen подтверждение; `GameContext.newGame` | Авто: backup; UI — ручная проверка |
