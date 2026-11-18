@@ -366,9 +366,9 @@ public final class RealtimeDungeon {
         for (Enemy enemy : state.enemies()) {
             Position position = position(enemy);
             Point cell = new Point((int) Math.floor(position.x), (int) Math.floor(position.y));
-            paths.put(enemy.id(), Pathfinder.findPath(
+            paths.put(enemy.id(), new ArrayList<>(Pathfinder.findPath(
                             state.grid(), cell, heroCell)
-                    .orElse(List.of()));
+                    .orElse(List.of())));
         }
     }
 
