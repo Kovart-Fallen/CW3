@@ -258,28 +258,12 @@ public final class DungeonGenerator {
         return directions;
     }
 
-    private static void addBoundaryCells(Room room, List<Point> cells) {
-        for (int x = room.x(); x < room.x() + room.w(); x++) {
-            cells.add(new Point(x, room.y()));
-            cells.add(new Point(x, room.y() + room.h() - 1));
-        }
-        for (int y = room.y() + 1; y < room.y() + room.h() - 1; y++) {
-            cells.add(new Point(room.x(), y));
-            cells.add(new Point(room.x() + room.w() - 1, y));
-        }
-    }
-
-
     private static boolean validOutside(Point point, DungeonParams p, boolean[] roomCells) {
         if (point.x() < 1 || point.y() < 1
                 || point.x() >= p.width() - 1 || point.y() >= p.height() - 1) {
             return false;
         }
         return !roomCells[point.y() * p.width() + point.x()];
-    }
-
-    private static long distance(Point a, Point b) {
-        return a.manhattan(b);
     }
 
     private static Point representative(PlacedRoom placed) {
@@ -298,7 +282,7 @@ public final class DungeonGenerator {
                     continue;
                 }
                 Point local = new Point(x, y);
-                long distance = distance(local, center);
+                long distance = local.manhattan(center);
                 boolean door = template.doors().contains(local);
                 if (!door && distance < bestInteriorDistance) {
                     bestInteriorDistance = distance;
