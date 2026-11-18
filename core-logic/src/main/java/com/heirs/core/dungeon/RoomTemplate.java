@@ -102,15 +102,6 @@ public final class RoomTemplate {
                 || point.x() == width - 1 || point.y() == height - 1;
     }
 
-    /** Копия матрицы проходимости; строки соответствуют координате Y (сверху вниз). */
-    public boolean[][] walkableCopy() {
-        boolean[][] copy = new boolean[height][width];
-        for (int y = 0; y < height; y++) {
-            System.arraycopy(walkable[y], 0, copy[y], 0, width);
-        }
-        return copy;
-    }
-
     private static List<Point> copyPoints(List<Point> points, String field) {
         Objects.requireNonNull(points, field);
         for (Point point : points) {

@@ -3,7 +3,6 @@ package com.heirs.core.dungeon;
 import com.heirs.core.pathfinding.Pathfinder;
 import com.heirs.core.rng.GameRandom;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,9 +25,6 @@ public final class DungeonGenerator {
     private static final int ROOM_MARGIN = 1;
     private static final int ATTEMPTS_PER_ROOM = 30;
     private static final int MAX_RESTARTS = 8;
-    private static final Comparator<Point> POINT_ORDER = Comparator
-            .comparingInt(Point::y)
-            .thenComparingInt(Point::x);
 
     private final List<RoomTemplate> templates;
     private final double templateChance;
@@ -137,7 +133,9 @@ public final class DungeonGenerator {
         boolean[] roomCells = new boolean[p.width() * p.height()];
         for (PlacedRoom room : placed) {
             carveRoom(grid, room);
-            markRoom(roomCells, p.width(), room.room());
+            if (room.template() != null) {
+                markRoom(roomCells, p.width(), room.room());
+            }
         }
 
         for (int i = 1; i < placed.size(); i++) {
@@ -192,14 +190,13 @@ public final class DungeonGenerator {
         }
         Grid mask = routingMask(p, roomCells);
         Optional<List<Point>> path = Pathfinder.findPath(mask, from.outside(), to.outside());
+        if (path.isEmpty()) {
+            return false;
+        }
         grid.set(from.outside(), Tile.FLOOR);
         grid.set(to.outside(), Tile.FLOOR);
-        if (path.isPresent()) {
-            for (Point cell : path.get()) {
-                grid.set(cell, Tile.FLOOR);
-            }
-        } else {
-            carveDirect(grid, from.outside(), to.outside());
+        for (Point cell : path.get()) {
+            grid.set(cell, Tile.FLOOR);
         }
         return true;
     }
@@ -218,13 +215,13 @@ public final class DungeonGenerator {
 
     private Link link(PlacedRoom placed, Point target, DungeonParams p, boolean[] roomCells) {
         Room room = placed.room();
+        if (placed.template() == null) {
+            Point center = room.center();
+            return new Link(center, center);
+        }
         List<Point> insideCandidates = new ArrayList<>();
-        if (placed.template() != null) {
-            for (Point local : placed.template().doors()) {
-                insideCandidates.add(placed.world(local));
-            }
-        } else {
-            addBoundaryCells(room, insideCandidates);
+        for (Point local : placed.template().doors()) {
+            insideCandidates.add(placed.world(local));
         }
 
         Link best = null;
@@ -235,21 +232,13 @@ public final class DungeonGenerator {
                     continue;
                 }
                 Link candidate = new Link(inside, outside);
-                if (best == null || closer(candidate, best, target)) {
+                if (best == null || candidate.outside().manhattan(target)
+                        < best.outside().manhattan(target)) {
                     best = candidate;
                 }
             }
         }
         return best;
-    }
-
-    private static boolean closer(Link candidate, Link best, Point target) {
-        long candidateDistance = squaredDistance(candidate.outside(), target);
-        long bestDistance = squaredDistance(best.outside(), target);
-        if (candidateDistance != bestDistance) {
-            return candidateDistance < bestDistance;
-        }
-        return POINT_ORDER.compare(candidate.outside(), best.outside()) < 0;
     }
 
     private static List<Point> outwardDirections(Room room, Point inside) {
@@ -280,6 +269,7 @@ public final class DungeonGenerator {
         }
     }
 
+
     private static boolean validOutside(Point point, DungeonParams p, boolean[] roomCells) {
         if (point.x() < 1 || point.y() < 1
                 || point.x() >= p.width() - 1 || point.y() >= p.height() - 1) {
@@ -288,15 +278,8 @@ public final class DungeonGenerator {
         return !roomCells[point.y() * p.width() + point.x()];
     }
 
-    private static long squaredDistance(Point a, Point b) {
-        long dx = (long) a.x() - b.x();
-        long dy = (long) a.y() - b.y();
-        return dx * dx + dy * dy;
-    }
-
-    private static void carveDirect(Grid grid, Point from, Point to) {
-        carveHorizontal(grid, from.x(), to.x(), from.y());
-        carveVertical(grid, from.y(), to.y(), to.x());
+    private static long distance(Point a, Point b) {
+        return a.manhattan(b);
     }
 
     private static Point representative(PlacedRoom placed) {
@@ -315,7 +298,7 @@ public final class DungeonGenerator {
                     continue;
                 }
                 Point local = new Point(x, y);
-                long distance = squaredDistance(local, center);
+                long distance = distance(local, center);
                 boolean door = template.doors().contains(local);
                 if (!door && distance < bestInteriorDistance) {
                     bestInteriorDistance = distance;
