@@ -6,23 +6,29 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.engine.Projectile;
+import com.heirs.core.engine.ProjectileType;
 import com.heirs.core.engine.RealtimeDungeon;
 import com.heirs.core.engine.RunState;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.game.HeirsGame;
+import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Подземелье в реальном времени (Soul Knight-like): свободное движение удержанием клавиш,
- * автоматическая атака ближайшего врага, преследование и атаки врагов по кулдаунам,
- * следящая камера и HUD с журналом событий.
+ * атака по ЛКМ в сторону курсора, классовые снаряды, разнообразные атаки врагов,
+ * следящая камера, анимации ходьбы/атаки и HUD с журналом событий.
  */
 public final class DungeonScreen extends BaseScreen {
 
@@ -39,15 +45,20 @@ public final class DungeonScreen extends BaseScreen {
 
     private final Texture tiles;
     private final Texture actors;
+    private final Texture projectiles;
     private final TextureRegion wall;
     private final TextureRegion floor;
     private final TextureRegion stairs;
-    private final TextureRegion heroSprite;
-    private final TextureRegion ratSprite;
-    private final TextureRegion skeletonSprite;
-    private final TextureRegion goblinSprite;
     private final TextureRegion goldSprite;
     private final TextureRegion potionSprite;
+    private final TextureRegion[] projectileFrames;
+    private final ActorSprite warriorSprite;
+    private final ActorSprite archerSprite;
+    private final ActorSprite mageSprite;
+    private final ActorSprite ratSprite;
+    private final ActorSprite skeletonSprite;
+    private final ActorSprite goblinSprite;
+    private final Map<Integer, Vector2> lastEnemyPositions = new HashMap<>();
 
     private boolean paused;
     private int pauseSelection;
@@ -59,15 +70,22 @@ public final class DungeonScreen extends BaseScreen {
         dungeon = new RealtimeDungeon(run, ctx.session.balance(), ctx.session.runFactory());
         tiles = texture("tilesets/tiles.png");
         actors = texture("sprites/actors.png");
+        projectiles = texture("sprites/projectiles.png");
         wall = region(tiles, 0);
         floor = region(tiles, 1);
         stairs = region(tiles, 2);
-        heroSprite = region(actors, 0);
-        ratSprite = region(actors, 1);
-        skeletonSprite = region(actors, 2);
-        goblinSprite = region(actors, 3);
         goldSprite = region(actors, 4);
         potionSprite = region(actors, 6);
+        projectileFrames = new TextureRegion[4];
+        for (int i = 0; i < projectileFrames.length; i++) {
+            projectileFrames[i] = new TextureRegion(projectiles, i * 16, 0, 16, 16);
+        }
+        warriorSprite = new ActorSprite("sprites/characters/warrior.png");
+        archerSprite = new ActorSprite("sprites/characters/archer.png");
+        mageSprite = new ActorSprite("sprites/characters/mage.png");
+        ratSprite = new ActorSprite("sprites/characters/rat.png");
+        skeletonSprite = new ActorSprite("sprites/characters/skeleton.png");
+        goblinSprite = new ActorSprite("sprites/characters/goblin.png");
     }
 
     private static Texture texture(String path) {
@@ -88,13 +106,18 @@ public final class DungeonScreen extends BaseScreen {
                 return;
             }
         } else {
+            updateCamera();
             if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 paused = true;
                 pauseSelection = 0;
                 return;
             }
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                attackWithMouse();
+            }
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) && dungeon.onStairs()) {
                 if (dungeon.descend()) {
+                    lastEnemyPositions.clear();
                     log.accept(dungeon.drainEvents());
                 }
             }
@@ -103,6 +126,7 @@ public final class DungeonScreen extends BaseScreen {
                 log.accept(dungeon.drainEvents());
             }
             dungeon.update(delta, heldX(), heldY());
+            updateActorAnimations(delta);
             log.accept(dungeon.drainEvents());
             if (dungeon.isFinished()) {
                 ctx.session.finishRun();
@@ -141,6 +165,43 @@ public final class DungeonScreen extends BaseScreen {
             y += 1f;
         }
         return y;
+    }
+
+    private void attackWithMouse() {
+        Vector2 aim = new Vector2(Gdx.input.getX(), Gdx.input.getY());
+        worldViewport.unproject(aim);
+        float heroWorldX = dungeon.heroX() * TILE;
+        float heroWorldY = (MAP_TILES_H - dungeon.heroY()) * TILE;
+        dungeon.attack(aim.x - heroWorldX, heroWorldY - aim.y);
+    }
+
+    private void updateActorAnimations(float delta) {
+        warriorSprite.update(delta);
+        archerSprite.update(delta);
+        mageSprite.update(delta);
+        ratSprite.update(delta);
+        skeletonSprite.update(delta);
+        goblinSprite.update(delta);
+    }
+
+    private ActorSprite heroSprite() {
+        return switch (run.hero().heroClass()) {
+            case WARRIOR -> warriorSprite;
+            case ARCHER -> archerSprite;
+            case MAGE -> mageSprite;
+        };
+    }
+
+    private ActorSprite enemySprite(Enemy enemy) {
+        return switch (enemy.type()) {
+            case RAT -> ratSprite;
+            case SKELETON -> skeletonSprite;
+            case GOBLIN -> goblinSprite;
+        };
+    }
+
+    private float attackProgress(float remaining, float duration) {
+        return Math.min(1f, Math.max(0f, 1f - remaining / duration));
     }
 
     private void handlePause() {
@@ -210,15 +271,67 @@ public final class DungeonScreen extends BaseScreen {
             if (!run.fov().isVisible(enemy.position())) {
                 continue;
             }
-            TextureRegion sprite = switch (enemy.type()) {
-                case RAT -> ratSprite;
-                case SKELETON -> skeletonSprite;
-                case GOBLIN -> goblinSprite;
-            };
-            drawAt(sprite, dungeon.enemyX(enemy), dungeon.enemyY(enemy));
+            float enemyX = dungeon.enemyX(enemy);
+            float enemyY = dungeon.enemyY(enemy);
+            Vector2 previous = lastEnemyPositions.get(enemy.id());
+            boolean moving = previous != null
+                    && previous.dst2(enemyX, enemyY) > 0.0001f;
+            lastEnemyPositions.put(enemy.id(), new Vector2(enemyX, enemyY));
+            float timer = dungeon.enemyAttackTimer(enemy);
+            float progress = attackProgress(timer, RealtimeDungeon.ENEMY_ATTACK_ANIMATION);
+            TextureRegion frame = enemySprite(enemy).frame(
+                    moving, timer > 0f, progress, enemyX > dungeon.heroX());
+            drawActor(frame, enemyX, enemyY);
         }
-        drawAt(heroSprite, dungeon.heroX(), dungeon.heroY());
+        float heroAttackTimer = dungeon.heroAttackTimer();
+        TextureRegion heroFrame = heroSprite().frame(
+                heldX() != 0f || heldY() != 0f,
+                heroAttackTimer > 0f,
+                attackProgress(heroAttackTimer, RealtimeDungeon.HERO_ATTACK_ANIMATION),
+                dungeon.heroFacingLeft());
+        drawActor(heroFrame, dungeon.heroX(), dungeon.heroY());
+        drawProjectiles();
         ctx.batch.end();
+    }
+
+    private void drawProjectiles() {
+        for (Projectile projectile : dungeon.projectiles()) {
+            Point cell = new Point(
+                    (int) Math.floor(projectile.x()), (int) Math.floor(projectile.y()));
+            if (!run.fov().isVisible(cell)) {
+                continue;
+            }
+            TextureRegion frame = projectileFrames[projectileFrame(projectile.type())];
+            float x = projectile.x() * TILE;
+            float y = (MAP_TILES_H - projectile.y()) * TILE;
+            float angle = (float) Math.toDegrees(Math.atan2(-projectile.vy(), projectile.vx()));
+            if (projectile.type() == ProjectileType.ARROW) {
+                angle -= 90f;
+            } else if (projectile.type() == ProjectileType.BONE) {
+                angle += 45f;
+            } else {
+                angle = 0f;
+            }
+            ctx.batch.setColor(Color.WHITE);
+            ctx.batch.draw(frame, x - 8f, y - 8f, 8f, 8f, 16f, 16f, 1f, 1f, angle);
+        }
+    }
+
+    private static int projectileFrame(ProjectileType type) {
+        return switch (type) {
+            case ARROW -> 0;
+            case BONE -> 1;
+            case ACID_FLASK -> 2;
+            case MAGIC_BOLT -> 3;
+        };
+    }
+
+    private void drawActor(TextureRegion frame, float tileX, float tileY) {
+        ctx.batch.setColor(Color.WHITE);
+        ctx.batch.draw(frame,
+                tileX * TILE - ActorSprite.FRAME_SIZE / 2f,
+                (MAP_TILES_H - tileY) * TILE - 8f,
+                ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
     }
 
     private void drawAt(TextureRegion region, float tileX, float tileY) {
@@ -245,7 +358,8 @@ public final class DungeonScreen extends BaseScreen {
                             + "   Убийства " + run.kills(),
                     12, height - 34);
             ctx.font.draw(ctx.batch,
-                    "Атака: автоматическая   Способность: " + Labels.ability(hero.ability())
+                    "Класс: " + Labels.heroClass(hero.heroClass())
+                            + "   Атака: ЛКМ   Способность: " + Labels.ability(hero.ability())
                             + " (готовность " + String.format("%.1f", dungeon.abilityCooldown()) + " с)"
                             + "   Инвентарь: " + inventoryLine(run),
                     12, height - 56);
@@ -257,7 +371,7 @@ public final class DungeonScreen extends BaseScreen {
             }
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
-                    "Стрелки/WASD — движение, Space — способность, Enter на лестнице — спуск, Esc — пауза",
+                    "ЛКМ — атака, стрелки/WASD — движение, Space — способность, Enter на лестнице — спуск, Esc — пауза",
                     12, 26, width - 24, Align.left, true);
         });
     }
@@ -305,6 +419,13 @@ public final class DungeonScreen extends BaseScreen {
 
     @Override
     public void dispose() {
+        warriorSprite.dispose();
+        archerSprite.dispose();
+        mageSprite.dispose();
+        ratSprite.dispose();
+        skeletonSprite.dispose();
+        goblinSprite.dispose();
+        projectiles.dispose();
         tiles.dispose();
         actors.dispose();
     }

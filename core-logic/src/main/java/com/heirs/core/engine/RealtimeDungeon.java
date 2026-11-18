@@ -6,15 +6,17 @@ import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
+import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.entity.Hero;
 import com.heirs.core.item.FloorItem;
 import com.heirs.core.item.ItemType;
-import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.meta.Ability;
+import com.heirs.core.meta.BalanceConfig;
 import com.heirs.core.pathfinding.Pathfinder;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,7 +24,8 @@ import java.util.Optional;
 
 /**
  * Режим подземелья в реальном времени (Soul Knight-like): игрок движется непрерывно,
- * автоматически атакует ближайшего врага, враги преследуют и атакуют по кулдауну.
+ * атакует по ЛКМ в сторону курсора, враги преследуют и используют разные атаки
+ * (рывок, костяной снаряд, кислотная колба).
  *
  * <p>Пошаговый {@link TurnProcessor} остаётся для replay/тестов и юнитов; этот класс —
  * отдельный слой реального времени. Он работает поверх {@link RunState}: HP, золото,
@@ -34,11 +37,26 @@ public final class RealtimeDungeon {
     public static final float ENEMY_SPEED = 1.55f;
     public static final float BODY_RADIUS = 0.28f;
     public static final float HERO_ATTACK_RANGE = 1.35f;
-    public static final float HERO_ATTACK_COOLDOWN = 0.55f;
+    public static final float HERO_ATTACK_COOLDOWN = 0.45f;
+    public static final float ARCHER_ATTACK_COOLDOWN = 0.55f;
+    public static final float MAGE_ATTACK_COOLDOWN = 0.75f;
     public static final float ENEMY_ATTACK_RANGE = 1.15f;
     public static final float ENEMY_ATTACK_COOLDOWN = 1.05f;
+    public static final float HERO_ATTACK_ANIMATION = 0.28f;
+    public static final float ENEMY_ATTACK_ANIMATION = 0.34f;
+    public static final float PROJECTILE_RADIUS = 0.12f;
+    public static final float MAGE_AOE_RADIUS = 1.2f;
+    public static final float GOBLIN_AOE_RADIUS = 0.9f;
+    public static final float SKELETON_ATTACK_RANGE = 5.0f;
+    public static final float GOBLIN_ATTACK_RANGE = 4.0f;
     private static final float PATH_REFRESH = 0.30f;
     private static final float MAX_STEP = 0.18f;
+    private static final float ARROW_SPEED = 9.0f;
+    private static final float MAGIC_BOLT_SPEED = 6.5f;
+    private static final float BONE_SPEED = 5.5f;
+    private static final float FLASK_SPEED = 4.2f;
+    private static final float HERO_PROJECTILE_LIFE = 1.5f;
+    private static final float ENEMY_PROJECTILE_LIFE = 1.8f;
 
     private final RunState state;
     private final BalanceConfig balance;
@@ -46,14 +64,19 @@ public final class RealtimeDungeon {
     private final Map<Integer, Position> enemies = new HashMap<>();
     private final Map<Integer, List<Point>> paths = new HashMap<>();
     private final Map<Integer, Float> enemyCooldowns = new HashMap<>();
+    private final Map<Integer, Float> enemyAttackTimers = new HashMap<>();
+    private final List<Projectile> projectiles = new ArrayList<>();
     private final List<GameEvent> events = new ArrayList<>();
 
     private float heroX;
     private float heroY;
     private float attackCooldown;
     private float abilityCooldown;
+    private float heroAttackTimer;
     private float pathTimer;
+    private int nextProjectileId = 1;
     private Direction facing = Direction.EAST;
+    private boolean facingLeft;
 
     public RealtimeDungeon(RunState state, BalanceConfig balance) {
         this(state, balance, new RunFactory());
@@ -95,6 +118,26 @@ public final class RealtimeDungeon {
         return abilityCooldown;
     }
 
+    /** Оставшееся время анимации атаки героя; 0 — герой не атакует. */
+    public float heroAttackTimer() {
+        return heroAttackTimer;
+    }
+
+    /** Оставшееся время анимации атаки врага; 0 — враг не атакует. */
+    public float enemyAttackTimer(Enemy enemy) {
+        Objects.requireNonNull(enemy, "enemy");
+        return enemyAttackTimers.getOrDefault(enemy.id(), 0f);
+    }
+
+    public boolean heroFacingLeft() {
+        return facingLeft;
+    }
+
+    /** Снаряды в полёте; список только для чтения, элементы обновляются движком. */
+    public List<Projectile> projectiles() {
+        return List.copyOf(projectiles);
+    }
+
     public boolean onStairs() {
         Point cell = heroCell();
         return state.grid().inBounds(cell)
@@ -124,19 +167,23 @@ public final class RealtimeDungeon {
             return;
         }
         float dt = Math.min(delta, 0.1f);
-        if (moveX != 0f || moveY != 0f) {
+        if ((moveX != 0f || moveY != 0f) && heroAttackTimer <= 0f) {
             facing = Math.abs(moveX) >= Math.abs(moveY)
                     ? (moveX >= 0 ? Direction.EAST : Direction.WEST)
                     : (moveY >= 0 ? Direction.SOUTH : Direction.NORTH);
+            if (moveX < 0f) {
+                facingLeft = true;
+            } else if (moveX > 0f) {
+                facingLeft = false;
+            }
         }
         moveHero(moveX, moveY, dt);
         pickUpAtHero();
         attackCooldown = Math.max(0f, attackCooldown - dt);
         abilityCooldown = Math.max(0f, abilityCooldown - dt);
-        if (attackCooldown <= 0f) {
-            attackNearestEnemy();
-        }
+        heroAttackTimer = Math.max(0f, heroAttackTimer - dt);
         updateEnemies(dt);
+        updateProjectiles(dt);
         state.updateFov();
     }
 
@@ -158,6 +205,8 @@ public final class RealtimeDungeon {
         enemies.clear();
         paths.clear();
         enemyCooldowns.clear();
+        enemyAttackTimers.clear();
+        projectiles.clear();
         for (Enemy enemy : state.enemies()) {
             enemies.put(enemy.id(), center(enemy.position()));
             enemyCooldowns.put(enemy.id(), 0f);
@@ -165,6 +214,9 @@ public final class RealtimeDungeon {
         pathTimer = 0f;
         attackCooldown = 0f;
         abilityCooldown = 0f;
+        heroAttackTimer = 0f;
+        nextProjectileId = 1;
+        facingLeft = false;
         state.updateFov();
     }
 
@@ -196,13 +248,93 @@ public final class RealtimeDungeon {
         }
     }
 
-    private void attackNearestEnemy() {
-        Enemy target = nearestEnemy(HERO_ATTACK_RANGE);
-        if (target == null) {
-            return;
+    /**
+     * Базовая атака по ЛКМ: направление задаётся вектором от героя к курсору.
+     * Воин бьёт в конусе, лучник выпускает стрелу, маг — взрывной снаряд.
+     *
+     * @return true, если атака началась; false на кулдауне или после смерти
+     */
+    public boolean attack(float aimX, float aimY) {
+        if (state.isFinished() || attackCooldown > 0f) {
+            return false;
         }
-        damageEnemy(target, state.hero().atk());
-        attackCooldown = HERO_ATTACK_COOLDOWN;
+        Hero hero = state.hero();
+        float length = (float) Math.hypot(aimX, aimY);
+        float nx;
+        float ny;
+        if (length < 1e-4f) {
+            nx = facing.dx();
+            ny = facing.dy();
+        } else {
+            nx = aimX / length;
+            ny = aimY / length;
+        }
+        facing = Math.abs(nx) >= Math.abs(ny)
+                ? (nx >= 0f ? Direction.EAST : Direction.WEST)
+                : (ny >= 0f ? Direction.SOUTH : Direction.NORTH);
+        if (nx < -1e-4f) {
+            facingLeft = true;
+        } else if (nx > 1e-4f) {
+            facingLeft = false;
+        }
+
+        heroAttackTimer = HERO_ATTACK_ANIMATION;
+        switch (hero.heroClass()) {
+            case WARRIOR -> {
+                meleeAttack(nx, ny);
+                attackCooldown = HERO_ATTACK_COOLDOWN;
+            }
+            case ARCHER -> {
+                spawnProjectile(ProjectileType.ARROW, hero.atk(), ARROW_SPEED, 0f,
+                        nx, ny, HERO_PROJECTILE_LIFE);
+                attackCooldown = ARCHER_ATTACK_COOLDOWN;
+            }
+            case MAGE -> {
+                spawnProjectile(ProjectileType.MAGIC_BOLT, hero.atk(), MAGIC_BOLT_SPEED,
+                        MAGE_AOE_RADIUS, nx, ny, HERO_PROJECTILE_LIFE);
+                attackCooldown = MAGE_ATTACK_COOLDOWN;
+            }
+        }
+        state.updateFov();
+        return true;
+    }
+
+    private void meleeAttack(float nx, float ny) {
+        for (Enemy enemy : List.copyOf(state.enemies())) {
+            Position position = position(enemy);
+            float dx = position.x - heroX;
+            float dy = position.y - heroY;
+            float distance = (float) Math.hypot(dx, dy);
+            if (distance > HERO_ATTACK_RANGE || distance < 1e-5f) {
+                continue;
+            }
+            float dot = (dx * nx + dy * ny) / distance;
+            if (dot >= 0.35f && lineOfSight(heroX, heroY, position.x, position.y)) {
+                damageEnemy(enemy, state.hero().atk());
+            }
+        }
+    }
+
+    private void spawnProjectile(
+            ProjectileType type,
+            int damage,
+            float speed,
+            float aoeRadius,
+            float nx,
+            float ny,
+            float life) {
+        projectiles.add(new Projectile(
+                nextProjectileId++,
+                type,
+                state.hero().id(),
+                damage,
+                PROJECTILE_RADIUS,
+                aoeRadius,
+                heroX + nx * 0.35f,
+                heroY + ny * 0.35f,
+                nx * speed,
+                ny * speed,
+                life));
     }
 
     /**
@@ -263,9 +395,6 @@ public final class RealtimeDungeon {
     private boolean dash() {
         Position to = new Position(heroX, heroY);
         moveWithCollision(to, facing.dx(), facing.dy(), 3f, BODY_RADIUS);
-        if (Math.abs(to.x - heroX) < 1e-4 && Math.abs(to.y - heroY) < 1e-4) {
-            return false;
-        }
         heroX = to.x;
         heroY = to.y;
         state.hero().moveTo(heroCell());
@@ -300,6 +429,8 @@ public final class RealtimeDungeon {
             state.recordKill();
             enemies.remove(target.id());
             paths.remove(target.id());
+            enemyCooldowns.remove(target.id());
+            enemyAttackTimers.remove(target.id());
             events.add(new GameEvent.Died(target.id()));
             for (int level : state.hero().gainXp(target.type().baseXp())) {
                 events.add(new GameEvent.LevelUp(state.hero().id(), level));
@@ -317,15 +448,26 @@ public final class RealtimeDungeon {
             if (!enemy.isAlive()) {
                 continue;
             }
+            float attackTimer = enemyAttackTimers.getOrDefault(enemy.id(), 0f) - delta;
+            if (attackTimer > 0f) {
+                enemyAttackTimers.put(enemy.id(), attackTimer);
+            } else {
+                enemyAttackTimers.remove(enemy.id());
+            }
             Position position = position(enemy);
             float distance = distance(heroX, heroY, position.x, position.y);
-            if (distance <= ENEMY_ATTACK_RANGE) {
+            float range = attackRange(enemy.type());
+            if (distance <= range
+                    && lineOfSight(position.x, position.y, heroX, heroY)) {
                 float cooldown = enemyCooldowns.getOrDefault(enemy.id(), 0f) - delta;
                 if (cooldown <= 0f) {
-                    attackHero(enemy);
-                    cooldown = ENEMY_ATTACK_COOLDOWN;
+                    attackEnemy(enemy);
+                    cooldown = attackCooldown(enemy.type());
                 }
                 enemyCooldowns.put(enemy.id(), cooldown);
+                if (state.isFinished()) {
+                    return;
+                }
                 continue;
             }
             List<Point> path = paths.get(enemy.id());
@@ -349,12 +491,137 @@ public final class RealtimeDungeon {
         }
     }
 
+    private static float attackRange(EnemyType type) {
+        return switch (type) {
+            case RAT -> ENEMY_ATTACK_RANGE;
+            case SKELETON -> SKELETON_ATTACK_RANGE;
+            case GOBLIN -> GOBLIN_ATTACK_RANGE;
+        };
+    }
+
+    private static float attackCooldown(EnemyType type) {
+        return switch (type) {
+            case RAT -> ENEMY_ATTACK_COOLDOWN;
+            case SKELETON -> 1.8f;
+            case GOBLIN -> 2.2f;
+        };
+    }
+
+    private void attackEnemy(Enemy enemy) {
+        switch (enemy.type()) {
+            case RAT -> ratLunge(enemy);
+            case SKELETON -> spawnEnemyProjectile(
+                    enemy, ProjectileType.BONE, BONE_SPEED, 0f);
+            case GOBLIN -> spawnEnemyProjectile(
+                    enemy, ProjectileType.ACID_FLASK, FLASK_SPEED, GOBLIN_AOE_RADIUS);
+        }
+        enemyAttackTimers.put(enemy.id(), ENEMY_ATTACK_ANIMATION);
+    }
+
+    private void ratLunge(Enemy enemy) {
+        Position position = position(enemy);
+        Position moved = new Position(position.x, position.y);
+        moveWithCollision(moved, heroX - moved.x, heroY - moved.y, 0.45f, BODY_RADIUS);
+        position.x = moved.x;
+        position.y = moved.y;
+        enemy.moveTo(new Point((int) Math.floor(position.x), (int) Math.floor(position.y)));
+        if (distance(position.x, position.y, heroX, heroY) <= ENEMY_ATTACK_RANGE + 0.2f) {
+            attackHero(enemy);
+        }
+    }
+
+    private void spawnEnemyProjectile(
+            Enemy enemy, ProjectileType type, float speed, float aoeRadius) {
+        Position position = position(enemy);
+        float dx = heroX - position.x;
+        float dy = heroY - position.y;
+        float length = (float) Math.hypot(dx, dy);
+        float nx = length < 1e-4f ? 1f : dx / length;
+        float ny = length < 1e-4f ? 0f : dy / length;
+        projectiles.add(new Projectile(
+                nextProjectileId++,
+                type,
+                enemy.id(),
+                enemy.atk(),
+                PROJECTILE_RADIUS,
+                aoeRadius,
+                position.x + nx * 0.3f,
+                position.y + ny * 0.3f,
+                nx * speed,
+                ny * speed,
+                ENEMY_PROJECTILE_LIFE));
+    }
+
+    private void updateProjectiles(float delta) {
+        if (state.isFinished()) {
+            return;
+        }
+        Iterator<Projectile> iterator = projectiles.iterator();
+        while (iterator.hasNext()) {
+            Projectile projectile = iterator.next();
+            projectile.advance(delta);
+            if (projectile.life() <= 0f || !walkable(projectile.x(), projectile.y())) {
+                if (projectile.aoeRadius() > 0f) {
+                    explodeHeroProjectile(projectile);
+                }
+                iterator.remove();
+                continue;
+            }
+            if (projectile.ownerId() == Hero.ID) {
+                Enemy hit = enemyAt(projectile.x(), projectile.y(), projectile.radius() + BODY_RADIUS);
+                if (hit != null) {
+                    if (projectile.aoeRadius() > 0f) {
+                        explodeHeroProjectile(projectile);
+                    } else {
+                        damageEnemy(hit, projectile.damage());
+                    }
+                    iterator.remove();
+                }
+            } else if (distance(projectile.x(), projectile.y(), heroX, heroY)
+                    <= projectile.radius() + BODY_RADIUS) {
+                damageHero(projectile.ownerId(), projectile.damage());
+                iterator.remove();
+            }
+        }
+    }
+
+    private void explodeHeroProjectile(Projectile projectile) {
+        for (Enemy enemy : List.copyOf(state.enemies())) {
+            Position position = position(enemy);
+            if (distance(projectile.x(), projectile.y(), position.x, position.y)
+                    <= projectile.aoeRadius()) {
+                damageEnemy(enemy, projectile.damage());
+            }
+        }
+    }
+
+    private Enemy enemyAt(float x, float y, float radius) {
+        for (Enemy enemy : state.enemies()) {
+            if (!enemy.isAlive()) {
+                continue;
+            }
+            Position position = position(enemy);
+            if (distance(x, y, position.x, position.y) <= radius) {
+                return enemy;
+            }
+        }
+        return null;
+    }
+
+    private boolean walkable(float x, float y) {
+        return state.grid().isWalkable((int) Math.floor(x), (int) Math.floor(y));
+    }
+
     private void attackHero(Enemy enemy) {
+        damageHero(enemy.id(), enemy.atk());
+    }
+
+    private void damageHero(int attackerId, int attack) {
         Hero hero = state.hero();
-        DamageRoll roll = Combat.roll(enemy.atk(), hero.def(), state.random(), balance);
+        DamageRoll roll = Combat.roll(attack, hero.def(), state.random(), balance);
         int absorbed = hero.absorbWithShield(roll.damage());
         int damage = roll.damage() - absorbed;
-        events.add(new GameEvent.Attacked(enemy.id(), hero.id()));
+        events.add(new GameEvent.Attacked(attackerId, hero.id()));
         if (absorbed > 0) {
             events.add(new GameEvent.ShieldAbsorbed(hero.id(), absorbed));
         }
@@ -415,7 +682,7 @@ public final class RealtimeDungeon {
     }
 
     private Position position(Enemy enemy) {
-        return enemies.computeIfAbsent(enemy.id(), id -> center(enemy.position()));
+        return enemies.get(enemy.id());
     }
 
     private Point heroCell() {
@@ -428,6 +695,23 @@ public final class RealtimeDungeon {
 
     private static float distance(float x1, float y1, float x2, float y2) {
         return (float) Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    /** Проверка прямой видимости по сетке; стены блокируют атаки и выстрелы. */
+    private boolean lineOfSight(float x1, float y1, float x2, float y2) {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float length = (float) Math.hypot(dx, dy);
+        int steps = Math.max(1, (int) Math.ceil(length / 0.2f));
+        for (int i = 1; i < steps; i++) {
+            float t = i / (float) steps;
+            int cellX = (int) Math.floor(x1 + dx * t);
+            int cellY = (int) Math.floor(y1 + dy * t);
+            if (!state.grid().isWalkable(cellX, cellY)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static final class Position {

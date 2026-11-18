@@ -1,0 +1,24 @@
+0x72 DungeonTileset II v1.7
+===========================
+
+Source: https://0x72.itch.io/dungeontileset-ii
+Author: 0x72 (Robert)
+License: Creative Commons Zero v1.0 Universal (CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Files in this directory are built from the following CC0 frames:
+- knight_m_idle_anim_f*.png / knight_m_run_anim_f*.png
+- elf_f_idle_anim_f*.png / elf_f_run_anim_f*.png
+- wizzard_m_idle_anim_f*.png / wizzard_m_run_anim_f*.png
+- chort_idle_anim_f*.png / chort_run_anim_f*.png
+- skelet_idle_anim_f*.png / skelet_run_anim_f*.png
+- goblin_idle_anim_f*.png / goblin_run_anim_f*.png
+- weapon_knight_sword.png, weapon_bow.png, weapon_green_magic_staff.png
+- weapon_arrow.png, skull.png, flask_green.png
+
+Attack rows and 32x32 frame padding are original derivatives created for this project
+from the CC0 source frames. The source pack has no attack animations; attack frames
+combine run poses with the pack's CC0 weapons and original slash effects.
+
+The raw source frames are available in the 0x72 pack and were downloaded from:
+https://github.com/marceloferreira357/bun-crawler-client/tree/main/public/sprites/0x72_DungeonTilesetII_v1.7/frames

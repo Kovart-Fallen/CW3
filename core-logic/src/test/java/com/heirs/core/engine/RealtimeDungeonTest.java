@@ -54,17 +54,18 @@ class RealtimeDungeonTest {
     }
 
     @Test
-    void automaticallyAttacksNearestEnemy_andKillsIt() {
+    void warriorAttack_killsAdjacentEnemy_onSecondSwing() {
         Hero hero = TestStates.warrior(new Point(2, 2));
         Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2));
         RunState state = state(hero, List.of(rat), List.of());
         RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
 
-        dungeon.update(0.02f, 0f, 0f);
+        assertThat(dungeon.attack(1f, 0f)).isTrue();
         assertThat(rat.hp()).isEqualTo(1);
         for (int i = 0; i < 6; i++) {
             dungeon.update(0.1f, 0f, 0f);
         }
+        assertThat(dungeon.attack(1f, 0f)).isTrue();
 
         assertThat(state.enemies()).isEmpty();
         assertThat(state.kills()).isEqualTo(1);
@@ -139,9 +140,9 @@ class RealtimeDungeonTest {
         assertThat(dungeon.abilityCooldown()).isZero();
         assertThat(dungeon.isFinished()).isFalse();
 
-        dungeon.update(0.02f, 0f, 0f);
-
+        assertThat(dungeon.attack(1f, 0f)).isTrue();
         assertThat(dungeon.attackCooldown()).isGreaterThan(0f);
+        assertThat(dungeon.heroAttackTimer()).isGreaterThan(0f);
         assertThat(dungeon.drainEvents()).isNotEmpty();
         assertThat(dungeon.drainEvents()).as("повторный drain событий пуст").isEmpty();
     }
@@ -295,11 +296,13 @@ class RealtimeDungeonTest {
     @Test
     void heroDeath_finishesRunAndEmitsPlayerDied() {
         Hero hero = TestStates.hero(new Point(2, 2), 30, 1, 0, 0);
-        Enemy enemy = new Enemy(1, EnemyType.GOBLIN, new Point(3, 2), 100, 100, 99, 0);
+        Enemy enemy = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 99, 0);
         RunState state = state(hero, List.of(enemy), List.of());
         RealtimeDungeon dungeon = new RealtimeDungeon(state, FIXED);
 
-        dungeon.update(1f, 0f, 0f);
+        for (int i = 0; i < 10; i++) {
+            dungeon.update(0.1f, 0f, 0f);
+        }
 
         assertThat(dungeon.isFinished()).isTrue();
         assertThat(dungeon.drainEvents()).anyMatch(GameEvent.PlayerDied.class::isInstance);

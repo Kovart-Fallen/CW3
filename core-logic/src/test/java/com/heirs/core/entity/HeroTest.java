@@ -167,6 +167,28 @@ class HeroTest {
     }
 
     @Test
+    void zeroDamageHealAndShieldHit_areAllowed() {
+        Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.SHIELD), new Point(1, 1));
+
+        hero.damage(0);
+        hero.heal(0);
+        assertThat(hero.hp()).isEqualTo(30);
+
+        hero.activateShield();
+        assertThat(hero.absorbWithShield(0)).isZero();
+        assertThat(hero.shieldAbsorb()).isEqualTo(Hero.SHIELD_ABSORPTION);
+    }
+
+    @Test
+    void constructorRejectsNonPositiveMaxHp() {
+        assertThatThrownBy(() -> new Hero(
+                "Тест", HeroClass.WARRIOR, Ability.DASH, new Point(1, 1),
+                0, 0, 5, 0, 1, 0, 0, HeirTrait.NONE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maxHp");
+    }
+
+    @Test
     void cooldown_startsAtN_andDecrementsOnlyToZero() {
         Hero hero = new Hero(new Heir("Эрик", HeroClass.WARRIOR, Ability.SHIELD), new Point(1, 1));
 

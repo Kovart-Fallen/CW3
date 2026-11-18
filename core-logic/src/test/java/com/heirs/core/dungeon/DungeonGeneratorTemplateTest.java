@@ -217,6 +217,16 @@ class DungeonGeneratorTemplateTest {
                     .isEqualTo(level.grid().countWalkable());
             assertThat(GridPaths.isReachable(level.grid(), level.start(), level.stairs()))
                     .isTrue();
+            for (Room room : level.rooms()) {
+                if (level.templateFor(room).isPresent()) {
+                    continue;
+                }
+                for (int y = room.y(); y < room.y() + room.h(); y++) {
+                    for (int x = room.x(); x < room.x() + room.w(); x++) {
+                        assertThat(level.grid().get(x, y)).isNotEqualTo(Tile.WALL);
+                    }
+                }
+            }
         }
         assertThat(found).as("нужен этаж со смесью обычных комнат и шаблонов").isTrue();
     }
