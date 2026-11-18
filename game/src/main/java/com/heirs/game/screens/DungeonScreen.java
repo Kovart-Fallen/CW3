@@ -17,7 +17,6 @@ import com.heirs.core.engine.RunState;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
-import com.heirs.core.meta.HeroClass;
 import com.heirs.game.HeirsGame;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
@@ -307,7 +306,7 @@ public final class DungeonScreen extends BaseScreen {
             float y = (MAP_TILES_H - projectile.y()) * TILE;
             float angle = (float) Math.toDegrees(Math.atan2(-projectile.vy(), projectile.vx()));
             if (projectile.type() == ProjectileType.ARROW) {
-                angle += 90f;
+                angle -= 90f;
             } else if (projectile.type() == ProjectileType.BONE) {
                 angle += 45f;
             } else {
