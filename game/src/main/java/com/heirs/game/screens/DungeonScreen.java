@@ -17,6 +17,7 @@ import com.heirs.core.engine.RunState;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
+import com.heirs.core.meta.HeroClass;
 import com.heirs.game.HeirsGame;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
@@ -37,6 +38,7 @@ public final class DungeonScreen extends BaseScreen {
     private static final int MAP_TILES_H = 40;
     private static final int VIEW_TILES_W = 40;
     private static final int VIEW_TILES_H = 25;
+    private static final float ACTOR_FEET_OFFSET = 8f;
     private static final Color EXPLORED_TINT = new Color(0.30f, 0.30f, 0.36f, 1f);
 
     private final RunState run;
@@ -62,6 +64,7 @@ public final class DungeonScreen extends BaseScreen {
 
     private boolean paused;
     private int pauseSelection;
+    private boolean debugHitboxes;
 
     public DungeonScreen(HeirsGame game) {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
@@ -100,6 +103,9 @@ public final class DungeonScreen extends BaseScreen {
 
     @Override
     public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
+            debugHitboxes = !debugHitboxes;
+        }
         if (paused) {
             handlePause();
             if (game.getScreen() != this) {
@@ -139,6 +145,9 @@ public final class DungeonScreen extends BaseScreen {
         updateCamera();
         clear(0.02f, 0.02f, 0.03f);
         drawWorld();
+        if (debugHitboxes) {
+            drawDebugHitboxes();
+        }
         drawHud();
         if (paused) {
             drawPause();
@@ -330,7 +339,7 @@ public final class DungeonScreen extends BaseScreen {
         ctx.batch.setColor(Color.WHITE);
         ctx.batch.draw(frame,
                 tileX * TILE - ActorSprite.FRAME_SIZE / 2f,
-                (MAP_TILES_H - tileY) * TILE - 8f,
+                (MAP_TILES_H - tileY) * TILE - ACTOR_FEET_OFFSET,
                 ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
     }
 
@@ -340,6 +349,60 @@ public final class DungeonScreen extends BaseScreen {
                 tileX * TILE - TILE / 2f,
                 (MAP_TILES_H - tileY) * TILE - TILE / 2f,
                 TILE, TILE);
+    }
+
+    private void drawDebugHitboxes() {
+        float heroPixelX = dungeon.heroX() * TILE;
+        float heroPixelY = (MAP_TILES_H - dungeon.heroY()) * TILE;
+        ctx.shapes.setProjectionMatrix(worldCamera.combined);
+        ctx.shapes.begin(ShapeType.Line);
+
+        ctx.shapes.setColor(Color.CYAN);
+        drawCellBox(dungeon.heroX(), dungeon.heroY());
+        ctx.shapes.circle(heroPixelX, heroPixelY,
+                RealtimeDungeon.BODY_RADIUS * TILE, 24);
+
+        ctx.shapes.setColor(Color.LIME);
+        if (run.hero().heroClass() == HeroClass.WARRIOR) {
+            ctx.shapes.circle(heroPixelX, heroPixelY,
+                    RealtimeDungeon.HERO_ATTACK_RANGE * TILE, 32);
+        }
+
+        Vector2 aim = new Vector2(Gdx.input.getX(), Gdx.input.getY());
+        worldViewport.unproject(aim);
+        ctx.shapes.setColor(new Color(1f, 1f, 1f, 0.7f));
+        ctx.shapes.line(heroPixelX, heroPixelY, aim.x, aim.y);
+
+        for (Enemy enemy : run.enemies()) {
+            if (!run.fov().isVisible(enemy.position())) {
+                continue;
+            }
+            float x = dungeon.enemyX(enemy) * TILE;
+            float y = (MAP_TILES_H - dungeon.enemyY(enemy)) * TILE;
+            ctx.shapes.setColor(switch (enemy.type()) {
+                case RAT -> Color.RED;
+                case SKELETON -> Color.ORANGE;
+                case GOBLIN -> Color.GREEN;
+            });
+            drawCellBox(dungeon.enemyX(enemy), dungeon.enemyY(enemy));
+            ctx.shapes.circle(x, y, RealtimeDungeon.BODY_RADIUS * TILE, 20);
+            ctx.shapes.setColor(new Color(1f, 0.4f, 0.2f, 0.6f));
+            ctx.shapes.circle(x, y, dungeon.enemyAttackRange(enemy) * TILE, 32);
+        }
+
+        ctx.shapes.setColor(Color.YELLOW);
+        for (Projectile projectile : dungeon.projectiles()) {
+            ctx.shapes.circle(projectile.x() * TILE,
+                    (MAP_TILES_H - projectile.y()) * TILE,
+                    projectile.radius() * TILE, 12);
+        }
+        ctx.shapes.end();
+    }
+
+    private void drawCellBox(float tileX, float tileY) {
+        int cellX = (int) Math.floor(tileX);
+        int cellY = (int) Math.floor(tileY);
+        ctx.shapes.rect(cellX * TILE, (MAP_TILES_H - 1 - cellY) * TILE, TILE, TILE);
     }
 
     private void drawHud() {
@@ -371,7 +434,7 @@ public final class DungeonScreen extends BaseScreen {
             }
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
-                    "ЛКМ — атака, стрелки/WASD — движение, Space — способность, Enter на лестнице — спуск, Esc — пауза",
+                    "ЛКМ — атака, стрелки/WASD — движение, Space — способность, H — хитбоксы, Enter — спуск, Esc — пауза",
                     12, 26, width - 24, Align.left, true);
         });
     }
