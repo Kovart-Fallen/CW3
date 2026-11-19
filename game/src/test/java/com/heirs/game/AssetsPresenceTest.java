@@ -58,6 +58,45 @@ class AssetsPresenceTest {
         assertEquals(16, projectiles.getHeight());
     }
 
+    @Test
+    void actorBodyFrames_areCenteredOnPivotAndFeet() throws IOException {
+        for (String name : List.of("warrior", "archer", "mage", "rat", "skeleton", "goblin")) {
+            BufferedImage sheet = ImageIO.read(
+                    Path.of("..", "assets", "sprites", "characters", name + ".png").toFile());
+            for (int row = 0; row <= 1; row++) {
+                for (int column = 0; column < 4; column++) {
+                    int[] bounds = alphaBounds(sheet, column, row);
+                    double centerX = (bounds[0] + bounds[2]) / 2.0;
+                    assertTrue(centerX >= 14.0 && centerX <= 18.0,
+                            name + ": кадр " + row + "/" + column
+                                    + " смещён по X, center=" + centerX);
+                    assertTrue(bounds[3] >= 28,
+                            name + ": ноги кадра " + row + "/" + column
+                                    + " слишком высоко, maxY=" + bounds[3]);
+                }
+            }
+        }
+    }
+
+    private static int[] alphaBounds(BufferedImage sheet, int column, int row) {
+        int minX = 32;
+        int minY = 32;
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                int alpha = (sheet.getRGB(column * 32 + x, row * 32 + y) >>> 24) & 0xFF;
+                if (alpha > 8) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        return new int[] {minX, minY, maxX, maxY};
+    }
+
     private static int[] rowPixels(BufferedImage sheet, int row) {
         return sheet.getRGB(0, row * 32, sheet.getWidth(), 32, null, 0, sheet.getWidth());
     }
