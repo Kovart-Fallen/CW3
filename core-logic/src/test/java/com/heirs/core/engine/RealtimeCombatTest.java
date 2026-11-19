@@ -134,6 +134,23 @@ class RealtimeCombatTest {
     }
 
     @Test
+    void enemyAttackRange_isExposedForDebugOverlay() {
+        Hero hero = TestStates.hero(new Point(2, 2), 100, 100, 0, 0);
+        Enemy rat = new Enemy(1, EnemyType.RAT, new Point(3, 2), 100, 100, 3, 0);
+        Enemy skeleton = new Enemy(2, EnemyType.SKELETON, new Point(4, 2), 100, 100, 4, 0);
+        Enemy goblin = new Enemy(3, EnemyType.GOBLIN, new Point(5, 2), 100, 100, 4, 0);
+        RealtimeDungeon dungeon = new RealtimeDungeon(
+                state(hero, List.of(rat, skeleton, goblin)), FIXED);
+
+        assertThat(dungeon.enemyAttackRange(rat))
+                .isEqualTo(RealtimeDungeon.ENEMY_ATTACK_RANGE);
+        assertThat(dungeon.enemyAttackRange(skeleton))
+                .isEqualTo(RealtimeDungeon.SKELETON_ATTACK_RANGE);
+        assertThat(dungeon.enemyAttackRange(goblin))
+                .isEqualTo(RealtimeDungeon.GOBLIN_ATTACK_RANGE);
+    }
+
+    @Test
     void projectileExposesStateAndMovesDiagonally() {
         Hero hero = hero(HeroClass.ARCHER, 6, new Point(2, 2));
         RealtimeDungeon dungeon = new RealtimeDungeon(state(hero, List.of()), FIXED);

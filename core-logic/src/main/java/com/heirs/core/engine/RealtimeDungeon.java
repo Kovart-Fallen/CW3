@@ -133,6 +133,12 @@ public final class RealtimeDungeon {
         return facingLeft;
     }
 
+    /** Дальность текущей атаки врага — для debug-хитбоксов. */
+    public float enemyAttackRange(Enemy enemy) {
+        Objects.requireNonNull(enemy, "enemy");
+        return attackRange(enemy.type());
+    }
+
     /** Снаряды в полёте; список только для чтения, элементы обновляются движком. */
     public List<Projectile> projectiles() {
         return List.copyOf(projectiles);
