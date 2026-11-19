@@ -6,7 +6,7 @@
 |------|----------|----------|
 | `assets/tilesets/tiles.png` | Оригинальный пиксель-арт, созданный для проекта (стены, пол, лестница, акцент) | CC0 1.0 Universal |
 | `assets/sprites/actors.png` | Оригинальный пиксель-арт: золото, портал, зелья | CC0 1.0 Universal |
-| `assets/sprites/characters/*.png`, `assets/sprites/projectiles.png` | 0x72 DungeonTileset II v1.7 (CC0); attack-ряды собраны для проекта из run-кадров, оружия и эффектов | CC0 1.0 Universal, см. `assets/sprites/LICENSE-0x72.txt` |
+| `assets/sprites/characters/*.png`, `assets/sprites/projectiles.png`, `assets/tilesets/dungeon.png` | 0x72 DungeonTileset II v1.7 (CC0); attack-ряды и tile-atlas собраны для проекта | CC0 1.0 Universal, см. `assets/sprites/LICENSE-0x72.txt` |
 | `assets/fonts/DejaVuSans.ttf` | DejaVu Fonts | см. `assets/fonts/LICENSE-DejaVu.txt` (свободная лицензия DejaVu) |
 | `assets/maps/hub.tmx` | Создана для проекта | CC0 1.0 Universal |
 | `assets/dialogues/*.json` | Текст проекта | CC0 1.0 Universal |

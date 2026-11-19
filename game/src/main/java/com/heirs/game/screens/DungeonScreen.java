@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
+import com.heirs.core.dungeon.Tile;
 import com.heirs.core.engine.Projectile;
 import com.heirs.core.engine.ProjectileType;
 import com.heirs.core.engine.RealtimeDungeon;
@@ -45,12 +46,18 @@ public final class DungeonScreen extends BaseScreen {
     private final RealtimeDungeon dungeon;
     private final EventLog log = new EventLog();
 
-    private final Texture tiles;
+    private final Texture dungeonTiles;
     private final Texture actors;
     private final Texture projectiles;
-    private final TextureRegion wall;
-    private final TextureRegion floor;
-    private final TextureRegion stairs;
+    private final TextureRegion[] floors = new TextureRegion[8];
+    private final TextureRegion[] wallTops = new TextureRegion[3];
+    private final TextureRegion[] wallMids = new TextureRegion[3];
+    private final TextureRegion[] banners = new TextureRegion[4];
+    private final TextureRegion wallGoo;
+    private final TextureRegion wallGooBase;
+    private final TextureRegion stairsTile;
+    private final TextureRegion skullTile;
+    private final TextureRegion holeTile;
     private final TextureRegion goldSprite;
     private final TextureRegion potionSprite;
     private final TextureRegion[] projectileFrames;
@@ -71,12 +78,24 @@ public final class DungeonScreen extends BaseScreen {
         run = ctx.session.run().orElseThrow(
                 () -> new IllegalStateException("dungeon screen requires an active run"));
         dungeon = new RealtimeDungeon(run, ctx.session.balance(), ctx.session.runFactory());
-        tiles = texture("tilesets/tiles.png");
+        dungeonTiles = texture("tilesets/dungeon.png");
         actors = texture("sprites/actors.png");
         projectiles = texture("sprites/projectiles.png");
-        wall = region(tiles, 0);
-        floor = region(tiles, 1);
-        stairs = region(tiles, 2);
+        for (int i = 0; i < floors.length; i++) {
+            floors[i] = region(dungeonTiles, i, 0);
+        }
+        for (int i = 0; i < wallTops.length; i++) {
+            wallTops[i] = region(dungeonTiles, i, 1);
+            wallMids[i] = region(dungeonTiles, i + 3, 1);
+        }
+        wallGoo = region(dungeonTiles, 6, 1);
+        wallGooBase = region(dungeonTiles, 7, 1);
+        for (int i = 0; i < banners.length; i++) {
+            banners[i] = region(dungeonTiles, i, 2);
+        }
+        stairsTile = region(dungeonTiles, 4, 2);
+        skullTile = region(dungeonTiles, 6, 2);
+        holeTile = region(dungeonTiles, 7, 2);
         goldSprite = region(actors, 4);
         potionSprite = region(actors, 6);
         projectileFrames = new TextureRegion[4];
@@ -99,6 +118,10 @@ public final class DungeonScreen extends BaseScreen {
 
     private static TextureRegion region(Texture texture, int index) {
         return new TextureRegion(texture, index * 16, 0, 16, 16);
+    }
+
+    private static TextureRegion region(Texture texture, int column, int row) {
+        return new TextureRegion(texture, column * 16, row * 16, 16, 16);
     }
 
     @Override
@@ -257,13 +280,7 @@ public final class DungeonScreen extends BaseScreen {
                 if (!visible && !run.fov().isExplored(point)) {
                     continue;
                 }
-                TextureRegion tile = switch (grid.get(x, y)) {
-                    case WALL -> wall;
-                    case FLOOR -> floor;
-                    case STAIRS_DOWN -> stairs;
-                };
-                ctx.batch.setColor(visible ? Color.WHITE : EXPLORED_TINT);
-                ctx.batch.draw(tile, x * TILE, (MAP_TILES_H - 1 - y) * TILE, TILE, TILE);
+                drawTerrainTile(grid, x, y, visible);
             }
         }
         ctx.batch.setColor(Color.WHITE);
@@ -341,6 +358,56 @@ public final class DungeonScreen extends BaseScreen {
                 tileX * TILE - ActorSprite.FRAME_SIZE / 2f,
                 (MAP_TILES_H - tileY) * TILE - ACTOR_FEET_OFFSET,
                 ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
+    }
+
+    private void drawTerrainTile(Grid grid, int x, int y, boolean visible) {
+        int hash = tileHash(x, y);
+        ctx.batch.setColor(visible ? Color.WHITE : EXPLORED_TINT);
+        if (grid.get(x, y) == Tile.WALL) {
+            TextureRegion body = hash % 211 == 0 ? wallGoo : wallMids[1];
+            drawTileAt(body, x, y);
+            if (isFloorBelow(grid, x, y)) {
+                drawTileAt(wallTops[wallTopIndex(grid, x, y)], x, y);
+                if (hash % 11 == 0) {
+                    drawTileAt(banners[hash % banners.length], x, y);
+                }
+            }
+            return;
+        }
+        drawTileAt(floors[hash % floors.length], x, y);
+        if (grid.get(x, y) == Tile.STAIRS_DOWN) {
+            drawTileAt(stairsTile, x, y);
+        } else if (hash % 97 == 0) {
+            drawTileAt(skullTile, x, y);
+        } else if (hash % 149 == 0) {
+            drawTileAt(holeTile, x, y);
+        } else if (hash % 233 == 0) {
+            drawTileAt(wallGooBase, x, y);
+        }
+    }
+
+    private static int wallTopIndex(Grid grid, int x, int y) {
+        boolean leftWall = x > 0 && grid.get(x - 1, y) == Tile.WALL;
+        boolean rightWall = x + 1 < grid.width() && grid.get(x + 1, y) == Tile.WALL;
+        if (!leftWall && rightWall) {
+            return 0;
+        }
+        if (leftWall && !rightWall) {
+            return 2;
+        }
+        return 1;
+    }
+
+    private static boolean isFloorBelow(Grid grid, int x, int y) {
+        return y + 1 < grid.height() && grid.get(x, y + 1) != Tile.WALL;
+    }
+
+    private static int tileHash(int x, int y) {
+        return (x * 73856093 ^ y * 19349663) & 0x7fffffff;
+    }
+
+    private void drawTileAt(TextureRegion region, int x, int y) {
+        ctx.batch.draw(region, x * TILE, (MAP_TILES_H - 1 - y) * TILE, TILE, TILE);
     }
 
     private void drawAt(TextureRegion region, float tileX, float tileY) {
@@ -489,7 +556,7 @@ public final class DungeonScreen extends BaseScreen {
         skeletonSprite.dispose();
         goblinSprite.dispose();
         projectiles.dispose();
-        tiles.dispose();
+        dungeonTiles.dispose();
         actors.dispose();
     }
 }

@@ -21,6 +21,7 @@ class AssetsPresenceTest {
         List<String> required = List.of(
                 "maps/hub.tmx",
                 "tilesets/tiles.png",
+                "tilesets/dungeon.png",
                 "fonts/DejaVuSans.ttf",
                 "dialogues/blacksmith.json",
                 "dialogues/alchemist.json",
@@ -56,6 +57,10 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "sprites", "projectiles.png").toFile());
         assertEquals(64, projectiles.getWidth());
         assertEquals(16, projectiles.getHeight());
+        BufferedImage dungeon = ImageIO.read(
+                Path.of("..", "assets", "tilesets", "dungeon.png").toFile());
+        assertEquals(128, dungeon.getWidth());
+        assertEquals(48, dungeon.getHeight());
     }
 
     @Test

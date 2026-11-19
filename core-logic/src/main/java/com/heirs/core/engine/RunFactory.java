@@ -40,7 +40,8 @@ public final class RunFactory implements FloorTransition {
 
     /** Фабрика с шаблонами комнат из Tiled (этап 13) и заданной вероятностью замены. */
     public static RunFactory withRoomTemplates(double templateChance) {
-        return new RunFactory(DungeonGenerator.withBundledTemplates(templateChance));
+        return new RunFactory(
+                DungeonGenerator.withBundledTemplates(templateChance, true));
     }
 
     /** Фабрика с шаблонами и вероятностью по умолчанию ({@value DungeonGenerator#DEFAULT_TEMPLATE_CHANCE}). */
