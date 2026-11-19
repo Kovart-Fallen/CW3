@@ -15,6 +15,8 @@ Files in this directory are built from the following CC0 frames:
 - goblin_idle_anim_f*.png / goblin_run_anim_f*.png
 - weapon_knight_sword.png, weapon_bow.png, weapon_green_magic_staff.png
 - weapon_arrow.png, skull.png, flask_green.png
+- floor_1..8, wall_top_*, wall_left/mid/right, wall_banner_*, floor_stairs, floor_ladder, skull, hole, wall_goo, wall_goo_base
+  (for assets/tilesets/dungeon.png)
 
 Attack rows and 32x32 frame padding are original derivatives created for this project
 from the CC0 source frames. The source pack has no attack animations; attack frames

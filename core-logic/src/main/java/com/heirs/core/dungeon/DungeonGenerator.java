@@ -28,10 +28,11 @@ public final class DungeonGenerator {
 
     private final List<RoomTemplate> templates;
     private final double templateChance;
+    private final boolean variedShapes;
 
     /** Базовый генератор без шаблонов; поведение этапов 1–12 не меняется. */
     public DungeonGenerator() {
-        this(List.of(), 0.0);
+        this(List.of(), 0.0, false);
     }
 
     /**
@@ -39,6 +40,14 @@ public final class DungeonGenerator {
      * @param templateChance вероятность использовать подходящий шаблон вместо обычной комнаты
      */
     public DungeonGenerator(List<RoomTemplate> templates, double templateChance) {
+        this(templates, templateChance, false);
+    }
+
+    /**
+     * @param variedShapes включать ли не прямоугольные формы обычных комнат
+     */
+    public DungeonGenerator(
+            List<RoomTemplate> templates, double templateChance, boolean variedShapes) {
         this.templates = List.copyOf(Objects.requireNonNull(templates, "templates"));
         if (templateChance < 0.0 || templateChance > 1.0) {
             throw new IllegalArgumentException(
@@ -48,20 +57,28 @@ public final class DungeonGenerator {
             RoomTemplateValidator.validate(template, Integer.MAX_VALUE);
         }
         this.templateChance = templateChance;
+        this.variedShapes = variedShapes;
     }
 
     /** Генератор с встроенными шаблонами из {@code assets/rooms}. */
     public static DungeonGenerator withBundledTemplates(double templateChance) {
-        return new DungeonGenerator(RoomTemplateLoader.loadBundled(), templateChance);
+        return new DungeonGenerator(RoomTemplateLoader.loadBundled(), templateChance, false);
+    }
+
+    /** Генератор с шаблонами и разнообразными формами обычных комнат. */
+    public static DungeonGenerator withBundledTemplates(
+            double templateChance, boolean variedShapes) {
+        return new DungeonGenerator(
+                RoomTemplateLoader.loadBundled(), templateChance, variedShapes);
     }
 
     public DungeonLevel generate(long seed, DungeonParams params) {
         Objects.requireNonNull(params, "params");
         GameRandom rnd = new GameRandom(seed);
         for (int restart = 0; restart < MAX_RESTARTS; restart++) {
-            DungeonLevel level = templates.isEmpty() || templateChance == 0.0
-                    ? tryGenerateClassic(seed, rnd, params)
-                    : tryGenerateTemplated(seed, rnd, params);
+            DungeonLevel level = variedShapes || (!templates.isEmpty() && templateChance > 0.0)
+                    ? tryGenerateTemplated(seed, rnd, params)
+                    : tryGenerateClassic(seed, rnd, params);
             if (level != null) {
                 return level;
             }
@@ -79,7 +96,8 @@ public final class DungeonGenerator {
             int rh = rnd.nextInt(p.minRoomSize(), p.maxRoomSize());
             int rx = rnd.nextInt(1, p.width() - rw - 1);
             int ry = rnd.nextInt(1, p.height() - rh - 1);
-            Room room = new Room(rx, ry, rw, rh);
+            RoomShape shape = variedShapes ? chooseShape(rnd, rw, rh) : RoomShape.RECTANGLE;
+            Room room = new Room(rx, ry, rw, rh, shape);
 
             if (overlaps(room, rooms)) {
                 continue;
@@ -118,7 +136,10 @@ public final class DungeonGenerator {
                     : template.height();
             int rx = rnd.nextInt(1, p.width() - rw - 1);
             int ry = rnd.nextInt(1, p.height() - rh - 1);
-            Room room = new Room(rx, ry, rw, rh);
+            RoomShape shape = template == null && variedShapes
+                    ? chooseShape(rnd, rw, rh)
+                    : RoomShape.RECTANGLE;
+            Room room = new Room(rx, ry, rw, rh, shape);
 
             List<Room> rooms = roomsOf(placed);
             if (overlaps(room, rooms)) {
@@ -135,6 +156,8 @@ public final class DungeonGenerator {
             carveRoom(grid, room);
             if (room.template() != null) {
                 markRoom(roomCells, p.width(), room.room());
+            } else {
+                markShapeWalls(roomCells, p.width(), room.room());
             }
         }
 
@@ -309,6 +332,16 @@ public final class DungeonGenerator {
         }
     }
 
+    private static void markShapeWalls(boolean[] roomCells, int width, Room room) {
+        for (int y = room.y(); y < room.y() + room.h(); y++) {
+            for (int x = room.x(); x < room.x() + room.w(); x++) {
+                if (!room.containsShapeCell(x, y)) {
+                    roomCells[y * width + x] = true;
+                }
+            }
+        }
+    }
+
     private static List<Room> roomsOf(List<PlacedRoom> placed) {
         List<Room> rooms = new ArrayList<>(placed.size());
         for (PlacedRoom room : placed) {
@@ -326,10 +359,28 @@ public final class DungeonGenerator {
         return false;
     }
 
+    private static RoomShape chooseShape(GameRandom rnd, int width, int height) {
+        if (width < 5 || height < 5) {
+            return RoomShape.RECTANGLE;
+        }
+        int roll = rnd.nextInt(100);
+        if (roll < 55) {
+            return RoomShape.RECTANGLE;
+        }
+        return switch ((roll - 55) % 4) {
+            case 0 -> RoomShape.L_SHAPE;
+            case 1 -> RoomShape.CROSS;
+            case 2 -> RoomShape.ROUND;
+            default -> RoomShape.PILLARED;
+        };
+    }
+
     private static void carveRoom(Grid grid, Room room) {
         for (int y = room.y(); y < room.y() + room.h(); y++) {
             for (int x = room.x(); x < room.x() + room.w(); x++) {
-                grid.set(x, y, Tile.FLOOR);
+                if (room.containsShapeCell(x, y)) {
+                    grid.set(x, y, Tile.FLOOR);
+                }
             }
         }
     }

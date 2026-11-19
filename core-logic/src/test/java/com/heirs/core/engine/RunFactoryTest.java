@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.heirs.core.dungeon.DungeonLevel;
+import com.heirs.core.dungeon.RoomShape;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
@@ -151,6 +152,20 @@ class RunFactoryTest {
 
         assertThat(first.level().templateRooms()).isNotEmpty();
         assertThat(Invariants.violations(first)).isEmpty();
+    }
+
+    @Test
+    void withRoomTemplates_enablesVariedRoomShapes() {
+        RunFactory templated = RunFactory.withRoomTemplates(0.35);
+
+        boolean found = false;
+        for (long seed = 0; seed < 50 && !found; seed++) {
+            RunState state = templated.startRun(seed, heir);
+            found = state.level().rooms().stream()
+                    .anyMatch(room -> room.shape() != RoomShape.RECTANGLE);
+        }
+
+        assertThat(found).as("живой генератор должен использовать разные формы комнат").isTrue();
     }
 
     @Test
