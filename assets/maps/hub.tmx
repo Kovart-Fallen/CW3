@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="40" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="20">
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="40" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="26">
  <tileset firstgid="1" name="hub" tilewidth="16" tileheight="16" tilecount="64" columns="16">
   <image source="../tilesets/hub.png" width="256" height="64"/>
  </tileset>
@@ -48,7 +48,7 @@
 0,0,0,59,0,0,0,0,0,59,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,0,0,0,0,0,58,0,0,58,0,0,0,58,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,26,26,28,25,25,25,25,25,0,25,25,29,27,27,27,27,27,27,27,26,26,26,26,30,27,27,27,27,27,27,27,0,25,25,12,63,12,0,0,
-0,0,34,0,47,0,0,0,41,40,0,34,0,0,0,0,0,0,0,0,0,34,0,0,0,0,45,0,0,0,46,34,35,0,0,33,0,33,0,0,
+0,0,34,0,0,0,0,0,0,40,0,34,0,0,0,0,0,0,0,0,0,34,0,0,0,0,0,0,0,0,0,34,35,0,0,33,0,33,0,0,
 0,0,33,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,
 0,0,12,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,
 0,36,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,36,8,0,0,11,0,0,0,0,0,0,
@@ -56,7 +56,7 @@
 0,0,0,11,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,10,0,0,0,0,0,0,0,0,39,0,0,0,0,0,
 0,37,0,0,0,0,0,12,0,0,38,0,0,0,0,0,0,12,0,0,0,0,0,8,0,0,0,12,0,0,0,0,0,0,37,0,0,0,0,0,
 0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,39,0,0,0,0,0,0,0,0,0,0,44,0,0,0,43,0,37,0,0,0,35,0,0,0,0,0,0,0,0,0,39,0,0,0,0,0,0,
+0,0,39,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,37,0,0,0,35,0,0,0,0,0,0,0,0,0,39,0,0,0,0,0,0,
 0,0,25,25,25,25,25,25,25,25,25,28,0,26,26,26,26,26,26,29,0,27,27,27,27,27,27,27,27,27,27,30,25,25,25,25,25,25,25,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -137,5 +137,23 @@
   <object id="17" name="Фонарь" class="lamp" x="440" y="280"><point/></object>
   <object id="18" name="Фонарь" class="lamp" x="568" y="168"><point/></object>
   <object id="19" name="Фонарь" class="lamp" x="600" y="168"><point/></object>
+  <object id="20" name="anvil" class="prop" x="128" y="176" width="16" height="16">
+   <properties><property name="kind" value="anvil"/></properties>
+  </object>
+  <object id="21" name="counter" class="prop" x="64" y="176" width="16" height="16">
+   <properties><property name="kind" value="counter"/></properties>
+  </object>
+  <object id="22" name="cauldron" class="prop" x="272" y="304" width="16" height="16">
+   <properties><property name="kind" value="cauldron"/></properties>
+  </object>
+  <object id="23" name="potion_shelf" class="prop" x="208" y="304" width="16" height="16">
+   <properties><property name="kind" value="potion_shelf"/></properties>
+  </object>
+  <object id="24" name="bookshelf" class="prop" x="416" y="176" width="16" height="16">
+   <properties><property name="kind" value="bookshelf"/></properties>
+  </object>
+  <object id="25" name="cabinet" class="prop" x="480" y="176" width="16" height="16">
+   <properties><property name="kind" value="cabinet"/></properties>
+  </object>
  </objectgroup>
 </map>

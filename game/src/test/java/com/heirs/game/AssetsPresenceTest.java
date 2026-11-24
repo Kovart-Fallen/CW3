@@ -34,6 +34,7 @@ class AssetsPresenceTest {
                 "sprites/characters/skeleton.png",
                 "sprites/characters/goblin.png",
                 "sprites/hub_npcs.png",
+                "sprites/hub_props.png",
                 "sprites/glow_warm.png",
                 "sprites/glow_cool.png",
                 "sprites/projectiles.png");
@@ -73,6 +74,10 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "sprites", "hub_npcs.png").toFile());
         assertEquals(96, npcs.getWidth());
         assertEquals(32, npcs.getHeight());
+        BufferedImage props = ImageIO.read(
+                Path.of("..", "assets", "sprites", "hub_props.png").toFile());
+        assertEquals(96, props.getWidth());
+        assertEquals(16, props.getHeight());
         BufferedImage glow = ImageIO.read(
                 Path.of("..", "assets", "sprites", "glow_warm.png").toFile());
         assertEquals(64, glow.getWidth());

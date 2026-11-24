@@ -56,6 +56,8 @@ public final class HubScreen extends BaseScreen {
     private final ActorSprite heroSprite;
     private final Map<String, TextureRegion> npcRegions;
     private final Texture npcSheet;
+    private final Map<String, TextureRegion> propRegions;
+    private final Texture propSheet;
     private final Texture warmGlow;
     private final Texture coolGlow;
 
@@ -75,9 +77,11 @@ public final class HubScreen extends BaseScreen {
         OrthogonalTiledMapRenderer loadedRenderer = null;
         ActorSprite loadedHero = null;
         Texture loadedNpcSheet = null;
+        Texture loadedPropSheet = null;
         Texture loadedWarmGlow = null;
         Texture loadedCoolGlow = null;
         Map<String, TextureRegion> loadedNpcRegions = Map.of();
+        Map<String, TextureRegion> loadedPropRegions = Map.of();
         try {
             loadedWorld = GameAssets.loadHub(Gdx.files.internal(MAP_PATH));
             loadedMovement = new FreeMovement(
@@ -91,6 +95,8 @@ public final class HubScreen extends BaseScreen {
             loadedHero = new ActorSprite(heroSheet(heroClass));
             loadedNpcSheet = new Texture(Gdx.files.internal("sprites/hub_npcs.png"));
             loadedNpcSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            loadedPropSheet = new Texture(Gdx.files.internal("sprites/hub_props.png"));
+            loadedPropSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             loadedWarmGlow = new Texture(Gdx.files.internal("sprites/glow_warm.png"));
             loadedWarmGlow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             loadedCoolGlow = new Texture(Gdx.files.internal("sprites/glow_cool.png"));
@@ -99,6 +105,13 @@ public final class HubScreen extends BaseScreen {
                     "blacksmith", new TextureRegion(loadedNpcSheet, 0, 0, 32, 32),
                     "alchemist", new TextureRegion(loadedNpcSheet, 32, 0, 32, 32),
                     "keeper", new TextureRegion(loadedNpcSheet, 64, 0, 32, 32));
+            loadedPropRegions = Map.of(
+                    "anvil", new TextureRegion(loadedPropSheet, 0, 0, 16, 16),
+                    "cauldron", new TextureRegion(loadedPropSheet, 16, 0, 16, 16),
+                    "potion_shelf", new TextureRegion(loadedPropSheet, 32, 0, 16, 16),
+                    "bookshelf", new TextureRegion(loadedPropSheet, 48, 0, 16, 16),
+                    "cabinet", new TextureRegion(loadedPropSheet, 64, 0, 16, 16),
+                    "counter", new TextureRegion(loadedPropSheet, 80, 0, 16, 16));
         } catch (RuntimeException e) {
             error = e.getMessage();
         }
@@ -109,6 +122,8 @@ public final class HubScreen extends BaseScreen {
         heroSprite = loadedHero;
         npcRegions = loadedNpcRegions;
         npcSheet = loadedNpcSheet;
+        propRegions = loadedPropRegions;
+        propSheet = loadedPropSheet;
         warmGlow = loadedWarmGlow;
         coolGlow = loadedCoolGlow;
     }
@@ -262,17 +277,15 @@ public final class HubScreen extends BaseScreen {
         mapRenderer.setView(worldCamera);
         mapRenderer.render();
 
-        List<ActorDraw> actors = actorDraws();
-        drawActorShadows(actors);
+        List<Drawable> drawables = drawables();
+        drawActorShadows(drawables);
 
         ctx.batch.setProjectionMatrix(worldCamera.combined);
         ctx.batch.begin();
         ctx.batch.setColor(Color.WHITE);
-        for (ActorDraw actor : actors) {
-            ctx.batch.draw(actor.region(),
-                    actor.x() * TILE - ActorSprite.FRAME_SIZE / 2f,
-                    (world.map().height() - actor.y()) * TILE - ACTOR_FEET_OFFSET,
-                    ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
+        for (Drawable drawable : drawables) {
+            ctx.batch.draw(drawable.region(), drawable.drawX(), drawable.drawY(),
+                    drawable.size(), drawable.size());
         }
         ctx.batch.end();
         drawGlows();
@@ -306,8 +319,9 @@ public final class HubScreen extends BaseScreen {
         ctx.batch.end();
     }
 
-    private List<ActorDraw> actorDraws() {
-        List<ActorDraw> actors = new ArrayList<>();
+    private List<Drawable> drawables() {
+        List<Drawable> drawables = new ArrayList<>();
+        float mapHeight = world.map().height();
         for (Map.Entry<Point, String> npc : world.npcs().entrySet()) {
             TextureRegion region = npcRegions.get(npc.getValue());
             if (region == null) {
@@ -315,22 +329,39 @@ public final class HubScreen extends BaseScreen {
             }
             float x = npc.getKey().x() + 0.5f;
             float y = npc.getKey().y() + 0.5f;
-            actors.add(new ActorDraw(region, x, y, y));
+            drawables.add(new Drawable(region, x * TILE - 16f,
+                    (mapHeight - y) * TILE - ACTOR_FEET_OFFSET, 32f, y, true));
         }
         TextureRegion heroFrame = heroSprite.frame(
                 heroMoving, false, 0f, heroFacing < 0);
-        actors.add(new ActorDraw(heroFrame, movement.x(), movement.y(), movement.y()));
-        actors.sort(Comparator.comparingDouble(ActorDraw::sortY));
-        return actors;
+        drawables.add(new Drawable(heroFrame, movement.x() * TILE - 16f,
+                (mapHeight - movement.y()) * TILE - ACTOR_FEET_OFFSET,
+                32f, movement.y(), true));
+        for (var prop : world.map().objectsOfType("prop")) {
+            String kind = prop.property("kind");
+            TextureRegion region = kind == null ? null : propRegions.get(kind);
+            if (region == null) {
+                continue;
+            }
+            int x = world.map().tileX(prop);
+            int y = world.map().tileY(prop);
+            drawables.add(new Drawable(region, x * TILE, (mapHeight - 1 - y) * TILE,
+                    16f, y + 0.5f, false));
+        }
+        drawables.sort(Comparator.comparingDouble(Drawable::sortY));
+        return drawables;
     }
 
-    private void drawActorShadows(List<ActorDraw> actors) {
+    private void drawActorShadows(List<Drawable> drawables) {
         ctx.shapes.setProjectionMatrix(worldCamera.combined);
         ctx.shapes.begin(ShapeType.Filled);
         ctx.shapes.setColor(0f, 0f, 0f, 0.35f);
-        for (ActorDraw actor : actors) {
-            float feetY = (world.map().height() - actor.y()) * TILE - ACTOR_FEET_OFFSET;
-            ctx.shapes.ellipse(actor.x() * TILE - 8f, feetY - 1f, 16f, 4f);
+        for (Drawable drawable : drawables) {
+            if (!drawable.actor()) {
+                continue;
+            }
+            float centerX = drawable.drawX() + drawable.size() / 2f;
+            ctx.shapes.ellipse(centerX - 8f, drawable.drawY() - 1f, 16f, 4f);
         }
         ctx.shapes.end();
         ctx.shapes.setColor(Color.WHITE);
@@ -431,6 +462,9 @@ public final class HubScreen extends BaseScreen {
         if (npcSheet != null) {
             npcSheet.dispose();
         }
+        if (propSheet != null) {
+            propSheet.dispose();
+        }
         if (warmGlow != null) {
             warmGlow.dispose();
         }
@@ -439,6 +473,7 @@ public final class HubScreen extends BaseScreen {
         }
     }
 
-    private record ActorDraw(TextureRegion region, float x, float y, float sortY) {
+    private record Drawable(TextureRegion region, float drawX, float drawY,
+                            float size, float sortY, boolean actor) {
     }
 }
