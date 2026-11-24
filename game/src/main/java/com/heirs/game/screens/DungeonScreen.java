@@ -20,6 +20,7 @@ import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.game.HeirsGame;
+import com.heirs.game.dungeon.DungeonFog;
 import com.heirs.game.settings.GameSettings;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
@@ -42,12 +43,12 @@ public final class DungeonScreen extends BaseScreen {
     private static final int VIEW_TILES_W = 40;
     private static final int VIEW_TILES_H = 25;
     private static final float ACTOR_FEET_OFFSET = 8f;
-    private static final Color EXPLORED_TINT = new Color(0.30f, 0.30f, 0.36f, 1f);
 
     private final RunState run;
     private final RealtimeDungeon dungeon;
     private final EventLog log = new EventLog();
     private final SettingsOverlay settings;
+    private final DungeonFog fog = new DungeonFog(MAP_TILES_W, MAP_TILES_H);
 
     private final Texture dungeonTiles;
     private final Texture actors;
@@ -180,6 +181,9 @@ public final class DungeonScreen extends BaseScreen {
         }
 
         updateCamera();
+        fog.update(run, dungeon, worldCamera.position.x, worldCamera.position.y,
+                worldViewport.getWorldWidth() * worldCamera.zoom,
+                worldViewport.getWorldHeight() * worldCamera.zoom);
         clear(0.02f, 0.02f, 0.03f);
         drawWorld();
         if (debugHitboxes) {
@@ -307,12 +311,7 @@ public final class DungeonScreen extends BaseScreen {
         ctx.batch.begin();
         for (int y = 0; y < grid.height(); y++) {
             for (int x = 0; x < grid.width(); x++) {
-                Point point = new Point(x, y);
-                boolean visible = run.fov().isVisible(point);
-                if (!visible && !run.fov().isExplored(point)) {
-                    continue;
-                }
-                drawTerrainTile(grid, x, y, visible);
+                drawTerrainTile(grid, x, y);
             }
         }
         ctx.batch.setColor(Color.WHITE);
@@ -350,6 +349,7 @@ public final class DungeonScreen extends BaseScreen {
         drawActor(heroFrame, dungeon.heroX(), dungeon.heroY());
         drawProjectiles();
         ctx.batch.end();
+        fog.draw(ctx.batch, worldCamera.combined);
     }
 
     private void drawProjectiles() {
@@ -392,9 +392,9 @@ public final class DungeonScreen extends BaseScreen {
                 ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
     }
 
-    private void drawTerrainTile(Grid grid, int x, int y, boolean visible) {
+    private void drawTerrainTile(Grid grid, int x, int y) {
         int hash = tileHash(x, y);
-        ctx.batch.setColor(visible ? Color.WHITE : EXPLORED_TINT);
+        ctx.batch.setColor(Color.WHITE);
         if (grid.get(x, y) == Tile.WALL) {
             TextureRegion body = hash % 211 == 0 ? wallGoo : wallMids[1];
             drawTileAt(body, x, y);
@@ -584,6 +584,7 @@ public final class DungeonScreen extends BaseScreen {
 
     @Override
     public void dispose() {
+        fog.dispose();
         warriorSprite.dispose();
         archerSprite.dispose();
         mageSprite.dispose();
