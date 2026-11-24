@@ -83,6 +83,50 @@ class AssetsPresenceTest {
         }
     }
 
+    /**
+     * Оружие и дуга удара рисуются поверх walk-кадра, поэтому их слой — это разница attack- и
+     * walk-пикселей. Пивот руки находится на y≈22, значит слой должен доходить до этой строки:
+     * иначе оружие снова окажется над головой (D-007).
+     */
+    @Test
+    void attackFrames_anchorWeaponAtHandHeight() throws IOException {
+        int[] attackToWalk = {1, 2, 3, 2};
+        for (String name : List.of("warrior", "archer", "mage", "rat", "skeleton", "goblin")) {
+            BufferedImage sheet = ImageIO.read(
+                    Path.of("..", "assets", "sprites", "characters", name + ".png").toFile());
+            for (int column = 0; column < 4; column++) {
+                int[] overlay = differenceBounds(sheet, column, attackToWalk[column]);
+                if (overlay == null) {
+                    continue;
+                }
+                assertTrue(overlay[3] >= 22,
+                        name + ": оружие/взмах кадра " + column
+                                + " слишком высоко, maxY=" + overlay[3]);
+            }
+        }
+    }
+
+    private static int[] differenceBounds(
+            BufferedImage sheet, int attackColumn, int walkColumn) {
+        int minX = 32;
+        int minY = 32;
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                int attack = sheet.getRGB(attackColumn * 32 + x, 2 * 32 + y);
+                int walk = sheet.getRGB(walkColumn * 32 + x, 32 + y);
+                if (attack != walk) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        return maxX < 0 ? null : new int[] {minX, minY, maxX, maxY};
+    }
+
     private static int[] alphaBounds(BufferedImage sheet, int column, int row) {
         int minX = 32;
         int minY = 32;
