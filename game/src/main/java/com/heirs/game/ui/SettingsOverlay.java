@@ -116,7 +116,8 @@ public final class SettingsOverlay {
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch,
-                "↑/↓ — выбор, ←/→ — изменить, Enter — переключить/сброс, Esc — назад",
+                "↑/↓ — выбор, ←/→ — изменить, Enter — переключить/сброс, Esc — назад\n"
+                        + "колесо мыши в подземелье — приблизить/отдалить камеру",
                 0, height * 0.20f, width, Align.center, false);
         font.setColor(Color.WHITE);
     }
