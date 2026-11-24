@@ -39,7 +39,7 @@
 | FR-HUB-02, FR-HUB-03 | HubWorldTest.movesInFourDirections_butNotThroughWallsOrNpcs, npcNearby_*; FreeMovementTest (непрерывные координаты, стены/NPC, скольжение); HubContentTest; HubScreen | Авто: unit; UI — TC-002 |
 | FR-HUB-04 | HubWorldTest.npcNearby_returnsFirstNeighbourInOrder_upRightDownLeft; HubContentTest.everyNpcIdFromHub_hasADialogueFile; HubScreen | Авто: unit + контент; UI — TC-002 |
 | FR-HUB-05 | HubWorldTest.portalTarget_appearsOnlyOnPortalCell; HubContentTest.realHub_hasExpectedSpawnNpcsAndPortal; HubScreen.startRun | Авто: unit + контент; UI — TC-004 |
-| Ночная улица хаба (запрос заказчика) | HubContentTest.realHub_* и realHub_zonesCoverCanonicalNpcAreas; HubWorldTest.zones_*; HubMapValidatorTest.zone*; GameAssetsHeadlessTest.hubSpawnPath_toPortal_isWalkable; AssetsPresenceTest (hub.png/hub_npcs/glow) | Авто: unit + контент + путь; UI — TC-020 |
+| Ночная улица хаба (запрос заказчика) | HubContentTest.realHub_* , realHub_zonesCoverCanonicalNpcAreas и realHub_hasExternalShopProps; HubWorldTest.zones_*; HubMapValidatorTest.zone*; GameAssetsHeadlessTest.hubSpawnPath_toPortal_isWalkable; AssetsPresenceTest (hub.png/npcs/props/glow) | Авто: unit + контент + путь; UI — TC-020 |
 | FR-DLG-01, FR-DLG-02 | DialogueLoaderTest.realAssets_loadAndValidate, minimalValidDialogue_loads; DialogueSessionTest.* | Авто: 3 реальных файла + unit |
 | FR-DLG-03 | DialogueRulesTest.conditions_coverAllFourForms, canAfford_*; DialogueSessionTest.unaffordableChoice_*, flagConditionAndAction_* | Авто: unit + границы |
 | FR-DLG-04 | DialogueRulesTest.buyAction_*, setFlagAction_*, placeholders_render*; DialogueSessionTest.purchaseThroughDialogue_* | Авто: unit + покупка через диалог |
