@@ -108,6 +108,23 @@ class HubContentTest {
     }
 
     @Test
+    void realHub_hasExternalShopProps() {
+        MapData map = loadHub();
+        var props = map.objectsOfType("prop");
+
+        assertThat(props).hasSize(6);
+        assertThat(props).extracting(prop -> prop.property("kind"))
+                .containsExactlyInAnyOrder(
+                        "anvil", "counter", "cauldron", "potion_shelf",
+                        "bookshelf", "cabinet");
+        for (var prop : props) {
+            assertThat(map.isSolid(map.tileX(prop), map.tileY(prop)))
+                    .as("prop %s at %s,%s", prop.name(), map.tileX(prop), map.tileY(prop))
+                    .isTrue();
+        }
+    }
+
+    @Test
     void allUpgradeReferencesInDialogues_areKnownTypes() throws IOException {
         Path directory = dialogueDirectory();
         Set<String> names;
