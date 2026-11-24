@@ -20,6 +20,7 @@ import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.meta.HeroClass;
 import com.heirs.game.HeirsGame;
+import com.heirs.game.settings.GameSettings;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
@@ -129,6 +130,12 @@ public final class DungeonScreen extends BaseScreen {
 
     @Override
     public void render(float delta) {
+        float wheel = game.consumeScroll();
+        if (!settings.isOpen() && wheel != 0f) {
+            ctx.settings.adjustCameraZoom(wheel > 0f
+                    ? -GameSettings.CAMERA_ZOOM_STEP
+                    : GameSettings.CAMERA_ZOOM_STEP);
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             debugHitboxes = !debugHitboxes;
         }
@@ -526,7 +533,7 @@ public final class DungeonScreen extends BaseScreen {
             }
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
-                    "ЛКМ — атака, стрелки/WASD — движение, Space — способность, H — хитбоксы, Enter — спуск, Esc — пауза",
+                    "ЛКМ — атака, стрелки/WASD — движение, колесо — камера, Space — способность, H — хитбоксы, Enter — спуск, Esc — пауза",
                     12, 26, width - 24, Align.left, true);
         });
     }

@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.heirs.core.flow.GamePhase;
+import com.heirs.game.input.ScrollInput;
 import com.heirs.game.screens.DungeonScreen;
 import com.heirs.game.screens.HeirSelectScreen;
 import com.heirs.game.screens.HubScreen;
@@ -15,9 +16,15 @@ import com.heirs.game.screens.RunSummaryScreen;
 public class HeirsGame extends Game {
 
     private GameContext ctx;
+    private final ScrollInput scrollInput = new ScrollInput();
 
     public GameContext ctx() {
         return ctx;
+    }
+
+    /** Накопленное колесо мыши; экран забирает значение раз в кадр. */
+    public float consumeScroll() {
+        return scrollInput.consumeY();
     }
 
     @Override
@@ -25,6 +32,7 @@ public class HeirsGame extends Game {
         ctx = new GameContext();
         ctx.settings.applyDisplayMode();
         ctx.loadSaveAtStartup();
+        Gdx.input.setInputProcessor(scrollInput);
         setScreen(new MainMenuScreen(this));
     }
 
@@ -54,6 +62,7 @@ public class HeirsGame extends Game {
         }
         Screen old = getScreen();
         setScreen(createScreen(phase));
+        scrollInput.reset();
         if (old != null) {
             old.dispose();
         }

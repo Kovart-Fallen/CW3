@@ -2,15 +2,19 @@ package com.heirs.game.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
 
 /**
- * Шрифты с кириллицей. Стандартный шрифт libGDX русских букв не содержит, поэтому используется
- * FreeType и DejaVu Sans (assets/fonts).
+ * Шрифты с кириллицей. Глифы генерируются в 4× разрешении и уменьшаются через
+ * {@link BitmapFont#getData()}, поэтому fullscreen/масштабирование UI не даёт пикселизации.
  */
 public final class FontFactory {
+
+    /** Во сколько раз текстура шрифта больше логического размера. */
+    public static final int SUPERSAMPLE = 4;
 
     private static final String CYRILLIC =
             "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№—«»…";
@@ -26,9 +30,13 @@ public final class FontFactory {
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(font);
         try {
             FreeTypeFontParameter p = new FreeTypeFontParameter();
-            p.size = sizePx;
+            p.size = sizePx * SUPERSAMPLE;
             p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + CYRILLIC;
-            return generator.generateFont(p);
+            p.minFilter = Texture.TextureFilter.Linear;
+            p.magFilter = Texture.TextureFilter.Linear;
+            BitmapFont result = generator.generateFont(p);
+            result.getData().setScale(1f / SUPERSAMPLE);
+            return result;
         } finally {
             generator.dispose();
         }
