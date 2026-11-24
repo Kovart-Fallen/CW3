@@ -23,6 +23,7 @@ import com.heirs.game.HeirsGame;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
+import com.heirs.game.ui.SettingsOverlay;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,7 @@ public final class DungeonScreen extends BaseScreen {
     private final RunState run;
     private final RealtimeDungeon dungeon;
     private final EventLog log = new EventLog();
+    private final SettingsOverlay settings;
 
     private final Texture dungeonTiles;
     private final Texture actors;
@@ -78,6 +80,7 @@ public final class DungeonScreen extends BaseScreen {
         run = ctx.session.run().orElseThrow(
                 () -> new IllegalStateException("dungeon screen requires an active run"));
         dungeon = new RealtimeDungeon(run, ctx.session.balance(), ctx.session.runFactory());
+        settings = new SettingsOverlay(ctx);
         dungeonTiles = texture("tilesets/dungeon.png");
         actors = texture("sprites/actors.png");
         projectiles = texture("sprites/projectiles.png");
@@ -130,7 +133,11 @@ public final class DungeonScreen extends BaseScreen {
             debugHitboxes = !debugHitboxes;
         }
         if (paused) {
-            handlePause();
+            if (settings.isOpen()) {
+                settings.handleInput();
+            } else {
+                handlePause();
+            }
             if (game.getScreen() != this) {
                 return;
             }
@@ -173,7 +180,11 @@ public final class DungeonScreen extends BaseScreen {
         }
         drawHud();
         if (paused) {
-            drawPause();
+            if (settings.isOpen()) {
+                drawSettings();
+            } else {
+                drawPause();
+            }
         }
     }
 
@@ -241,23 +252,37 @@ public final class DungeonScreen extends BaseScreen {
             paused = false;
             return;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.UP) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
-            pauseSelection = 1 - pauseSelection;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+            pauseSelection = (pauseSelection + 2) % 3;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            pauseSelection = (pauseSelection + 1) % 3;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            if (pauseSelection == 0) {
-                paused = false;
-            } else {
-                ctx.session.finishRun();
-                ctx.save();
-                game.goTo(GamePhase.RUN_SUMMARY);
+            switch (pauseSelection) {
+                case 0 -> paused = false;
+                case 1 -> settings.open();
+                default -> {
+                    ctx.session.finishRun();
+                    ctx.save();
+                    game.goTo(GamePhase.RUN_SUMMARY);
+                }
             }
         }
     }
 
+    private void drawSettings() {
+        float width = uiViewport.getWorldWidth();
+        float height = uiViewport.getWorldHeight();
+        settings.drawBackdrop(ctx.shapes, uiViewport.getCamera().combined, width, height);
+        drawUi(() -> settings.draw(ctx.batch, ctx.font, ctx.titleFont, width, height));
+    }
+
     private void updateCamera() {
-        float halfW = VIEW_TILES_W * TILE / 2f;
-        float halfH = VIEW_TILES_H * TILE / 2f;
+        float zoom = ctx.settings.cameraZoom();
+        worldCamera.zoom = zoom;
+        float halfW = worldViewport.getWorldWidth() * zoom / 2f;
+        float halfH = worldViewport.getWorldHeight() * zoom / 2f;
         float mapW = MAP_TILES_W * TILE;
         float mapH = MAP_TILES_H * TILE;
         float x = dungeon.heroX() * TILE;
@@ -537,9 +562,12 @@ public final class DungeonScreen extends BaseScreen {
             ctx.font.draw(ctx.batch, (pauseSelection == 0 ? "> " : "  ") + "Продолжить",
                     0, height * 0.5f, width, Align.center, false);
             ctx.font.setColor(pauseSelection == 1 ? Color.GOLD : Color.WHITE);
-            ctx.font.draw(ctx.batch, (pauseSelection == 1 ? "> " : "  ")
-                            + "Выйти из забега (поражение)",
+            ctx.font.draw(ctx.batch, (pauseSelection == 1 ? "> " : "  ") + "Настройки",
                     0, height * 0.44f, width, Align.center, false);
+            ctx.font.setColor(pauseSelection == 2 ? Color.GOLD : Color.WHITE);
+            ctx.font.draw(ctx.batch, (pauseSelection == 2 ? "> " : "  ")
+                            + "Выйти из забега (поражение)",
+                    0, height * 0.38f, width, Align.center, false);
             ctx.font.setColor(Color.LIGHT_GRAY);
             ctx.font.draw(ctx.batch, "Стрелки — выбор, Enter — подтвердить, Esc — продолжить",
                     0, height * 0.2f, width, Align.center, false);

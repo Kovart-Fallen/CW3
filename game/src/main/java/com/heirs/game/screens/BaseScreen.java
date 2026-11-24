@@ -16,11 +16,14 @@ import com.heirs.game.HeirsGame;
  */
 public abstract class BaseScreen extends ScreenAdapter {
 
+    private static final float UI_REFERENCE_HEIGHT = 720f;
+    private static final float MAX_UI_SCALE = 2f;
+
     protected final HeirsGame game;
     protected final GameContext ctx;
     protected final OrthographicCamera worldCamera = new OrthographicCamera();
     protected final Viewport worldViewport;
-    protected final Viewport uiViewport = new ScreenViewport();
+    protected final ScreenViewport uiViewport = new ScreenViewport();
 
     protected BaseScreen(HeirsGame game, float worldWidth, float worldHeight) {
         this.game = game;
@@ -36,6 +39,8 @@ public abstract class BaseScreen extends ScreenAdapter {
     @Override
     public void resize(int width, int height) {
         worldViewport.update(width, height, true);
+        float uiScale = Math.max(1f, Math.min(MAX_UI_SCALE, height / UI_REFERENCE_HEIGHT));
+        uiViewport.setUnitsPerPixel(1f / uiScale);
         uiViewport.update(width, height, true);
     }
 
