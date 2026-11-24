@@ -42,6 +42,7 @@ public final class HubScreen extends BaseScreen {
     private static final int TILE = 16;
     private static final float MOVE_SPEED = 4.0f;
     private static final float ACTOR_FEET_OFFSET = 8f;
+    private static final float NPC_DRAW_SIZE = 24f;
     private static final Color NPC_HINT = Color.valueOf("9be36b");
 
     private static final Map<String, String> NPC_NAMES = Map.of(
@@ -329,8 +330,8 @@ public final class HubScreen extends BaseScreen {
             }
             float x = npc.getKey().x() + 0.5f;
             float y = npc.getKey().y() + 0.5f;
-            drawables.add(new Drawable(region, x * TILE - 16f,
-                    (mapHeight - y) * TILE - ACTOR_FEET_OFFSET, 32f, y, true));
+            drawables.add(new Drawable(region, x * TILE - NPC_DRAW_SIZE / 2f,
+                    (mapHeight - y) * TILE - ACTOR_FEET_OFFSET, NPC_DRAW_SIZE, y, true));
         }
         TextureRegion heroFrame = heroSprite.frame(
                 heroMoving, false, 0f, heroFacing < 0);
