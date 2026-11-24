@@ -112,11 +112,42 @@ class HubWorldTest {
     }
 
     @Test
+    void zones_areParsed_andSmallestZoneWins() {
+        List<MapObject> objects = List.of(
+                object(1, "spawn", 1, 1, Map.of()),
+                object(2, "portal", 4, 4, Map.of("target", "dungeon")),
+                new MapObject(3, "hall", "zone", 0, 0, 64, 64, Map.of("name", "Hall")),
+                new MapObject(4, "forge", "zone", 0, 0, 32, 32, Map.of("name", "Forge")));
+        HubWorld hub = new HubWorld(map(5, 5, new int[25], objects));
+
+        assertThat(hub.zones()).hasSize(2);
+        assertThat(hub.zoneAt(new Point(0, 0))).map(HubZone::name).contains("Forge");
+        assertThat(hub.zoneAt(new Point(1, 1))).map(HubZone::name).contains("Forge");
+        assertThat(hub.zoneAt(new Point(2, 0))).map(HubZone::name).contains("Hall");
+        assertThat(hub.zoneAt(new Point(0, 2))).map(HubZone::name).contains("Hall");
+        assertThat(hub.zoneAt(new Point(3, 3))).map(HubZone::name).contains("Hall");
+        assertThat(hub.zoneAt(new Point(4, 4))).isEmpty();
+    }
+
+    @Test
+    void zoneWithoutName_isRejected() {
+        List<MapObject> objects = List.of(
+                object(1, "spawn", 1, 1, Map.of()),
+                object(2, "portal", 4, 4, Map.of("target", "dungeon")),
+                new MapObject(3, "zone", "zone", 0, 0, 32, 32, Map.of()));
+
+        assertThatThrownBy(() -> new HubWorld(map(5, 5, new int[25], objects)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("name");
+    }
+
+    @Test
     void invalidArguments_areRejected() {
         HubWorld hub = new HubWorld(simpleMap(new int[25]));
 
         assertThatThrownBy(() -> hub.move(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> hub.npcAt(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> hub.zoneAt(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new HubWorld(null)).isInstanceOf(NullPointerException.class);
     }
 }

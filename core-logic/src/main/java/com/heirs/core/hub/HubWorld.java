@@ -5,6 +5,8 @@ import com.heirs.core.engine.Direction;
 import com.heirs.core.map.HubMapValidator;
 import com.heirs.core.map.MapData;
 import com.heirs.core.map.MapObject;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ public final class HubWorld {
     private final String portalTarget;
     private final Map<Point, String> npcs;
     private final Map<Point, String> portals;
+    private final List<HubZone> zones;
 
     private Point hero;
 
@@ -58,6 +61,20 @@ public final class HubWorld {
         portal = portals.keySet().iterator().next();
         portalTarget = portals.get(portal);
 
+        List<HubZone> zoneList = new ArrayList<>();
+        for (MapObject object : map.objectsOfType(HubMapValidator.TYPE_ZONE)) {
+            String name = object.property(HubMapValidator.PROP_NAME);
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException(
+                        "zone id=" + object.id() + " has no property name");
+            }
+            int width = (int) Math.ceil(object.width() / map.tileWidth());
+            int height = (int) Math.ceil(object.height() / map.tileHeight());
+            zoneList.add(new HubZone(
+                    name, map.tileX(object), map.tileY(object), width, height));
+        }
+        zones = List.copyOf(zoneList);
+
         hero = spawn;
     }
 
@@ -79,6 +96,18 @@ public final class HubWorld {
 
     public Map<Point, String> portals() {
         return portals;
+    }
+
+    public List<HubZone> zones() {
+        return zones;
+    }
+
+    /** Самая маленькая зона, накрывающая клетку (портал вложен в уличную зону). */
+    public Optional<HubZone> zoneAt(Point cell) {
+        Objects.requireNonNull(cell, "cell");
+        return zones.stream()
+                .filter(zone -> zone.contains(cell))
+                .min(Comparator.comparingInt(HubZone::area));
     }
 
     /** Шаг героя в направлении; стены, NPC и границы карты непроходимы. */

@@ -16,8 +16,10 @@ public final class HubMapValidator {
     public static final String TYPE_SPAWN = "spawn";
     public static final String TYPE_NPC = "npc";
     public static final String TYPE_PORTAL = "portal";
+    public static final String TYPE_ZONE = "zone";
     public static final String PROP_NPC_ID = "npcId";
     public static final String PROP_TARGET = "target";
+    public static final String PROP_NAME = "name";
 
     private HubMapValidator() {
     }
@@ -62,6 +64,22 @@ public final class HubMapValidator {
             int ty = map.tileY(o);
             if (tx < 0 || ty < 0 || tx >= map.width() || ty >= map.height()) {
                 errors.add("object id=" + o.id() + " is outside the map");
+            }
+        }
+
+        for (MapObject zone : map.objectsOfType(TYPE_ZONE)) {
+            String name = zone.property(PROP_NAME);
+            if (name == null || name.isBlank()) {
+                errors.add("zone id=" + zone.id() + " has no property name");
+            }
+            int width = (int) Math.ceil(zone.width() / map.tileWidth());
+            int height = (int) Math.ceil(zone.height() / map.tileHeight());
+            if (width <= 0 || height <= 0) {
+                errors.add("zone id=" + zone.id() + " has empty area");
+            } else if (map.tileX(zone) < 0 || map.tileY(zone) < 0
+                    || map.tileX(zone) + width > map.width()
+                    || map.tileY(zone) + height > map.height()) {
+                errors.add("zone id=" + zone.id() + " is outside the map");
             }
         }
 

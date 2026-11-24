@@ -36,19 +36,21 @@ class TmxMapParserTest {
     @Test
     void hubMap_hasExpectedDimensionsAndLayers() {
         MapData hub = loadHub();
-        assertEquals(20, hub.width());
-        assertEquals(15, hub.height());
+        assertEquals(40, hub.width());
+        assertEquals(28, hub.height());
         assertEquals(16, hub.tileWidth());
         assertTrue(hub.hasLayer("ground"));
+        assertTrue(hub.hasLayer("decor"));
         assertTrue(hub.hasLayer("collision"));
     }
 
     @Test
-    void hubMap_hasSpawnThreeNpcsAndPortal() {
+    void hubMap_hasSpawnThreeNpcsPortalAndZones() {
         MapData hub = loadHub();
         assertEquals(1, hub.objectsOfType("spawn").size());
         assertEquals(3, hub.objectsOfType("npc").size());
         assertEquals(1, hub.objectsOfType("portal").size());
+        assertEquals(5, hub.objectsOfType("zone").size());
     }
 
     @Test
@@ -60,7 +62,7 @@ class TmxMapParserTest {
     void hubMap_borderIsSolid_andSpawnIsNot() {
         MapData hub = loadHub();
         assertTrue(hub.isSolid(0, 0));
-        assertTrue(hub.isSolid(19, 14));
+        assertTrue(hub.isSolid(39, 27));
         assertTrue(hub.isSolid(-1, 5));
         MapObject spawn = hub.objectsOfType("spawn").get(0);
         assertTrue(!hub.isSolid(hub.tileX(spawn), hub.tileY(spawn)));

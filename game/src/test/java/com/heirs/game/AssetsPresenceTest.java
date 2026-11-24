@@ -21,6 +21,7 @@ class AssetsPresenceTest {
         List<String> required = List.of(
                 "maps/hub.tmx",
                 "tilesets/tiles.png",
+                "tilesets/hub.png",
                 "tilesets/dungeon.png",
                 "fonts/DejaVuSans.ttf",
                 "dialogues/blacksmith.json",
@@ -32,6 +33,9 @@ class AssetsPresenceTest {
                 "sprites/characters/rat.png",
                 "sprites/characters/skeleton.png",
                 "sprites/characters/goblin.png",
+                "sprites/hub_npcs.png",
+                "sprites/glow_warm.png",
+                "sprites/glow_cool.png",
                 "sprites/projectiles.png");
         for (String rel : required) {
             Path p = Path.of("..", "assets").resolve(rel);
@@ -61,6 +65,18 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "tilesets", "dungeon.png").toFile());
         assertEquals(128, dungeon.getWidth());
         assertEquals(48, dungeon.getHeight());
+        BufferedImage hub = ImageIO.read(
+                Path.of("..", "assets", "tilesets", "hub.png").toFile());
+        assertEquals(256, hub.getWidth());
+        assertEquals(64, hub.getHeight());
+        BufferedImage npcs = ImageIO.read(
+                Path.of("..", "assets", "sprites", "hub_npcs.png").toFile());
+        assertEquals(96, npcs.getWidth());
+        assertEquals(32, npcs.getHeight());
+        BufferedImage glow = ImageIO.read(
+                Path.of("..", "assets", "sprites", "glow_warm.png").toFile());
+        assertEquals(64, glow.getWidth());
+        assertEquals(64, glow.getHeight());
     }
 
     @Test

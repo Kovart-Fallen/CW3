@@ -81,12 +81,30 @@ class HubContentTest {
         MapData map = loadHub();
         HubWorld hub = new HubWorld(map);
 
-        assertThat(hub.spawn()).isEqualTo(new Point(9, 7));
+        assertThat(hub.spawn()).isEqualTo(new Point(20, 15));
         assertThat(hub.heroPosition()).isEqualTo(hub.spawn());
         assertThat(hub.npcs().keySet())
-                .containsExactlyInAnyOrder(new Point(3, 3), new Point(9, 3), new Point(16, 3));
-        assertThat(hub.portalTargetAt(new Point(9, 13))).contains("dungeon");
+                .containsExactlyInAnyOrder(new Point(6, 11), new Point(15, 19), new Point(28, 11));
+        assertThat(hub.portalTargetAt(new Point(36, 10))).contains("dungeon");
         assertThat(hub.portalTarget()).isEmpty();
+        assertThat(hub.zones()).extracting(HubZone::name)
+                .containsExactlyInAnyOrder(
+                        "Ночная улица", "Кузница", "Алхимическая лавка",
+                        "Архив наследников", "Портал в подземелье");
+    }
+
+    @Test
+    void realHub_zonesCoverCanonicalNpcAreas() {
+        HubWorld hub = new HubWorld(loadHub());
+
+        assertThat(hub.zoneAt(new Point(6, 11))).map(HubZone::name).contains("Кузница");
+        assertThat(hub.zoneAt(new Point(15, 19))).map(HubZone::name)
+                .contains("Алхимическая лавка");
+        assertThat(hub.zoneAt(new Point(28, 11))).map(HubZone::name)
+                .contains("Архив наследников");
+        assertThat(hub.zoneAt(new Point(20, 15))).map(HubZone::name).contains("Ночная улица");
+        assertThat(hub.zoneAt(new Point(36, 10))).map(HubZone::name)
+                .contains("Портал в подземелье");
     }
 
     @Test
