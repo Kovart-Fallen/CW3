@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Matrix4;
 import com.heirs.core.dungeon.Grid;
+import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
 import com.heirs.core.engine.RealtimeDungeon;
 import com.heirs.core.engine.RunState;
@@ -91,11 +92,13 @@ public final class DungeonFog {
             int maskX0 = tileWorldX - originX;
             for (int worldTileY = minWorldTileY; worldTileY <= maxWorldTileY; worldTileY++) {
                 int tileY = mapTilesH - 1 - worldTileY;
+                boolean wallTile = grid.get(tileX, tileY) == Tile.WALL;
+                boolean visibleWall = wallTile && run.fov().isVisible(new Point(tileX, tileY));
                 int tileWorldY = worldTileY * TILE;
                 int maskY0 = tileWorldY - originY;
                 for (int py = 0; py < TILE; py++) {
                     int worldY = tileWorldY + py;
-                    int maskY = maskY0 + py;
+                    int maskY = maskH - 1 - maskY0 - py;
                     if (maskY < 0 || maskY >= maskH) {
                         continue;
                     }
@@ -110,7 +113,12 @@ public final class DungeonFog {
                         float dx = worldX + 0.5f - heroX;
                         float dy = worldY + 0.5f - heroY;
                         float distanceSq = dx * dx + dy * dy;
-                        if (distanceSq <= radiusSq
+                        if (visibleWall) {
+                            alpha = distanceSq <= radiusSq
+                                    ? lightAlpha((float) Math.sqrt(distanceSq), inner, radius)
+                                    : MEMORY_ALPHA;
+                            exploredPixels[pixelIndex] = true;
+                        } else if (distanceSq <= radiusSq
                                 && lineOfSight(grid, heroX, heroY,
                                         worldX + 0.5f, worldY + 0.5f)) {
                             alpha = lightAlpha((float) Math.sqrt(distanceSq), inner, radius);
@@ -131,30 +139,66 @@ public final class DungeonFog {
     }
 
     /**
-     * Проверка линии видимости от героя до пикселя. Шаг 4 px достаточен для 16-px стен:
-     * граница тени получается попиксельной, а не клеточной. Стена-цель считается видимой,
-     * иначе все стены оставались бы в тени.
+     * DDA-обход клеток от героя до пикселя. В отличие от сэмплирования с шагом 4 px,
+     * не пропускает углы стен и не даёт световых щелей на стыках. Стена-цель считается
+     * видимой: иначе все стены оставались бы в тени.
      */
-    private boolean lineOfSight(Grid grid, float fromX, float fromY, float toX, float toY) {
+    boolean lineOfSight(Grid grid, float fromX, float fromY, float toX, float toY) {
+        int tileX = (int) Math.floor(fromX / TILE);
+        int tileWorldY = (int) Math.floor(fromY / TILE);
+        int endTileX = (int) Math.floor(toX / TILE);
+        int endTileWorldY = (int) Math.floor(toY / TILE);
+        if (tileX == endTileX && tileWorldY == endTileWorldY) {
+            return true;
+        }
+
         float dx = toX - fromX;
         float dy = toY - fromY;
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-        int steps = Math.max(1, (int) (distance / 4f));
-        int targetTileX = (int) Math.floor(toX / TILE);
-        int targetTileY = mapTilesH - 1 - (int) Math.floor(toY / TILE);
-        for (int i = 1; i < steps; i++) {
-            float t = i / (float) steps;
-            int tileX = (int) Math.floor((fromX + dx * t) / TILE);
-            int tileY = mapTilesH - 1 - (int) Math.floor((fromY + dy * t) / TILE);
-            if (tileX < 0 || tileY < 0 || tileX >= mapTilesW || tileY >= mapTilesH) {
-                return false;
+        int stepX = dx > 0 ? 1 : -1;
+        int stepWorldY = dy > 0 ? 1 : -1;
+        float deltaX = dx == 0 ? Float.POSITIVE_INFINITY : TILE / Math.abs(dx);
+        float deltaY = dy == 0 ? Float.POSITIVE_INFINITY : TILE / Math.abs(dy);
+        float maxX = dx == 0 ? Float.POSITIVE_INFINITY
+                : ((stepX > 0 ? (tileX + 1) * TILE : tileX * TILE) - fromX) / dx;
+        float maxY = dy == 0 ? Float.POSITIVE_INFINITY
+                : ((stepWorldY > 0 ? (tileWorldY + 1) * TILE : tileWorldY * TILE) - fromY) / dy;
+
+        for (int guard = 0; guard < 512; guard++) {
+            if (Math.abs(maxX - maxY) < 1e-6f) {
+                int nextX = tileX + stepX;
+                int nextWorldY = tileWorldY + stepWorldY;
+                boolean reachedEnd = nextX == endTileX && nextWorldY == endTileWorldY;
+                if (!reachedEnd && (isWall(grid, nextX, tileWorldY)
+                        || isWall(grid, tileX, nextWorldY))) {
+                    return false;
+                }
+                tileX = nextX;
+                tileWorldY = nextWorldY;
+                maxX += deltaX;
+                maxY += deltaY;
+            } else if (maxX < maxY) {
+                tileX += stepX;
+                maxX += deltaX;
+            } else {
+                tileWorldY += stepWorldY;
+                maxY += deltaY;
             }
-            if ((tileX != targetTileX || tileY != targetTileY)
-                    && grid.get(tileX, tileY) == Tile.WALL) {
+            if (tileX == endTileX && tileWorldY == endTileWorldY) {
+                return true;
+            }
+            if (isWall(grid, tileX, tileWorldY)) {
                 return false;
             }
         }
-        return true;
+        return false;
+    }
+
+    private boolean isWall(Grid grid, int tileX, int worldTileY) {
+        int tileY = mapTilesH - 1 - worldTileY;
+        if (tileX < 0 || tileY < 0 || tileX >= mapTilesW || tileY >= mapTilesH) {
+            return true;
+        }
+        return grid.get(tileX, tileY) == Tile.WALL;
     }
 
     /** Прозрачность тёмного оверлея: 0 в центре света, LIGHT_EDGE_ALPHA на краю радиуса. */
