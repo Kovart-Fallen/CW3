@@ -1,6 +1,8 @@
 package com.heirs.game;
 
 import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.game.screens.DungeonScreen;
@@ -21,8 +23,22 @@ public class HeirsGame extends Game {
     @Override
     public void create() {
         ctx = new GameContext();
+        ctx.settings.applyDisplayMode();
         ctx.loadSaveAtStartup();
         setScreen(new MainMenuScreen(this));
+    }
+
+    @Override
+    public void render() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)
+                || ((Gdx.input.isKeyPressed(Input.Keys.ALT_LEFT)
+                || Gdx.input.isKeyPressed(Input.Keys.ALT_RIGHT))
+                && Gdx.input.isKeyJustPressed(Input.Keys.ENTER))) {
+            ctx.settings.toggleFullscreen();
+            ctx.settings.applyDisplayMode();
+            return;
+        }
+        super.render();
     }
 
     /**

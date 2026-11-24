@@ -7,6 +7,7 @@ import com.badlogic.gdx.utils.Align;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.save.SaveException;
 import com.heirs.game.HeirsGame;
+import com.heirs.game.ui.SettingsOverlay;
 
 /**
  * Главное меню (FR-MENU-01..03): «Продолжить» активно только при валидном сохранении,
@@ -14,18 +15,26 @@ import com.heirs.game.HeirsGame;
  */
 public final class MainMenuScreen extends BaseScreen {
 
-    private static final String[] ITEMS = {"Новая игра", "Продолжить", "Выход"};
+    private static final String[] ITEMS = {"Новая игра", "Продолжить", "Настройки", "Выход"};
     private static final int CONTINUE = 1;
+    private static final int SETTINGS = 2;
 
+    private final SettingsOverlay settings;
     private int selected;
     private boolean confirmOverwrite;
 
     public MainMenuScreen(HeirsGame game) {
         super(game, 640, 360);
+        settings = new SettingsOverlay(ctx);
     }
 
     @Override
     public void render(float delta) {
+        if (settings.isOpen()) {
+            settings.handleInput();
+            drawSettings();
+            return;
+        }
         if (confirmOverwrite) {
             if (handleOverwriteConfirmation()) {
                 return;
@@ -77,6 +86,14 @@ public final class MainMenuScreen extends BaseScreen {
         });
     }
 
+    private void drawSettings() {
+        clear(0.05f, 0.05f, 0.07f);
+        float w = uiViewport.getWorldWidth();
+        float h = uiViewport.getWorldHeight();
+        settings.drawBackdrop(ctx.shapes, uiViewport.getCamera().combined, w, h);
+        drawUi(() -> settings.draw(ctx.batch, ctx.font, ctx.titleFont, w, h));
+    }
+
     /** @return true, если произошёл переход на другой экран */
     private boolean handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
@@ -101,7 +118,8 @@ public final class MainMenuScreen extends BaseScreen {
                         return true;
                     }
                 }
-                case 2 -> Gdx.app.exit();
+                case SETTINGS -> settings.open();
+                case 3 -> Gdx.app.exit();
                 default -> { }
             }
         }

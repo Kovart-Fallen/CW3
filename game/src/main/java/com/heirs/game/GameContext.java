@@ -16,6 +16,7 @@ import com.heirs.core.save.SaveException;
 import com.heirs.core.save.SaveRepository;
 import com.heirs.core.session.GameSession;
 import com.heirs.game.ui.FontFactory;
+import com.heirs.game.settings.GameSettings;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Clock;
@@ -30,6 +31,7 @@ public final class GameContext {
 
     public final BalanceConfig balance = BalanceConfig.defaults();
     public final SaveRepository saves;
+    public final GameSettings settings = new GameSettings();
 
     public final SpriteBatch batch = new SpriteBatch();
     public final ShapeRenderer shapes = new ShapeRenderer();
