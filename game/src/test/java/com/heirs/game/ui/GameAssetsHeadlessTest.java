@@ -9,7 +9,10 @@ import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.heirs.core.dialogue.DialogueTree;
+import com.heirs.core.dungeon.Point;
 import com.heirs.core.hub.HubWorld;
+import com.heirs.game.hub.FreeMovement;
+import java.util.HashSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
@@ -43,9 +46,26 @@ class GameAssetsHeadlessTest {
     void hubMapLoadsFromClasspath_andBuildsWorld() {
         HubWorld hub = GameAssets.loadHub(Gdx.files.classpath("maps/hub.tmx"));
 
-        assertThat(hub.spawn().x()).isEqualTo(9);
-        assertThat(hub.spawn().y()).isEqualTo(7);
+        assertThat(hub.spawn().x()).isEqualTo(20);
+        assertThat(hub.spawn().y()).isEqualTo(15);
         assertThat(hub.npcs()).hasSize(3);
+    }
+
+    @Test
+    void hubSpawnPath_toPortal_isWalkable() {
+        HubWorld hub = GameAssets.loadHub(Gdx.files.classpath("maps/hub.tmx"));
+        FreeMovement movement = new FreeMovement(
+                hub.map(), new HashSet<>(hub.npcs().keySet()), hub.spawn());
+
+        for (int i = 0; i < 320; i++) {
+            movement.move(1f, 0f, 0.05f);
+        }
+        for (int i = 0; i < 140; i++) {
+            movement.move(0f, -1f, 0.05f);
+        }
+
+        assertThat(movement.cell()).isEqualTo(new Point(36, 10));
+        assertThat(hub.portalTargetAt(movement.cell())).contains("dungeon");
     }
 
     @Test

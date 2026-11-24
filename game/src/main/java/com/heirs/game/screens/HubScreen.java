@@ -3,6 +3,7 @@ package com.heirs.game.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
@@ -15,18 +16,23 @@ import com.heirs.core.dialogue.DialogueTree;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.hub.HubWorld;
+import com.heirs.core.hub.HubZone;
+import com.heirs.core.meta.HeroClass;
 import com.heirs.game.HeirsGame;
 import com.heirs.game.hub.FreeMovement;
+import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.GameAssets;
 import com.heirs.game.ui.Labels;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * Хаб (FR-HUB-02..06): карта Tiled, клеточное движение по collision, NPC-препятствия,
- * диалог по E (стрелки/цифры/Enter, Esc) и вход в портал с запуском забега.
+ * Хаб (FR-HUB-02..06): карта Tiled, свободное движение, NPC-зоны, диалог по E и портал.
+ * Герой рисуется спрайтом своего класса из подземелья, NPC — отдельным листом hub_npcs.png.
  */
 public final class HubScreen extends BaseScreen {
 
@@ -35,19 +41,31 @@ public final class HubScreen extends BaseScreen {
     private static final float VIEW_H = 15 * 16;
     private static final int TILE = 16;
     private static final float MOVE_SPEED = 4.0f;
+    private static final float ACTOR_FEET_OFFSET = 8f;
+    private static final Color NPC_HINT = Color.valueOf("9be36b");
+
+    private static final Map<String, String> NPC_NAMES = Map.of(
+            "blacksmith", "Кузнец",
+            "alchemist", "Алхимик",
+            "keeper", "Хранитель рода");
 
     private final HubWorld world;
     private final FreeMovement movement;
     private final TiledMap tiledMap;
     private final OrthogonalTiledMapRenderer mapRenderer;
-    private final Texture actors;
-    private final TextureRegion heroRegion;
-    private final TextureRegion portalRegion;
+    private final ActorSprite heroSprite;
+    private final Map<String, TextureRegion> npcRegions;
+    private final Texture npcSheet;
+    private final Texture warmGlow;
+    private final Texture coolGlow;
 
     private String error;
     private String notice;
     private DialogueSession dialogue;
     private int dialogueIndex;
+    private int heroFacing = 1;
+    private boolean heroMoving;
+    private float stateTime;
 
     public HubScreen(HeirsGame game) {
         super(game, VIEW_W, VIEW_H);
@@ -55,7 +73,11 @@ public final class HubScreen extends BaseScreen {
         FreeMovement loadedMovement = null;
         TiledMap loadedMap = null;
         OrthogonalTiledMapRenderer loadedRenderer = null;
-        Texture loadedActors = null;
+        ActorSprite loadedHero = null;
+        Texture loadedNpcSheet = null;
+        Texture loadedWarmGlow = null;
+        Texture loadedCoolGlow = null;
+        Map<String, TextureRegion> loadedNpcRegions = Map.of();
         try {
             loadedWorld = GameAssets.loadHub(Gdx.files.internal(MAP_PATH));
             loadedMovement = new FreeMovement(
@@ -63,8 +85,20 @@ public final class HubScreen extends BaseScreen {
                     loadedWorld.spawn());
             loadedMap = new TmxMapLoader().load(MAP_PATH);
             loadedRenderer = new OrthogonalTiledMapRenderer(loadedMap, ctx.batch);
-            loadedActors = new Texture(Gdx.files.internal("sprites/actors.png"));
-            loadedActors.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            HeroClass heroClass = ctx.session.meta().heir() == null
+                    ? HeroClass.WARRIOR
+                    : ctx.session.meta().heir().heroClass();
+            loadedHero = new ActorSprite(heroSheet(heroClass));
+            loadedNpcSheet = new Texture(Gdx.files.internal("sprites/hub_npcs.png"));
+            loadedNpcSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            loadedWarmGlow = new Texture(Gdx.files.internal("sprites/glow_warm.png"));
+            loadedWarmGlow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            loadedCoolGlow = new Texture(Gdx.files.internal("sprites/glow_cool.png"));
+            loadedCoolGlow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            loadedNpcRegions = Map.of(
+                    "blacksmith", new TextureRegion(loadedNpcSheet, 0, 0, 32, 32),
+                    "alchemist", new TextureRegion(loadedNpcSheet, 32, 0, 32, 32),
+                    "keeper", new TextureRegion(loadedNpcSheet, 64, 0, 32, 32));
         } catch (RuntimeException e) {
             error = e.getMessage();
         }
@@ -72,9 +106,11 @@ public final class HubScreen extends BaseScreen {
         movement = loadedMovement;
         tiledMap = loadedMap;
         mapRenderer = loadedRenderer;
-        actors = loadedActors;
-        heroRegion = actors == null ? null : new TextureRegion(actors, 0, 0, 16, 16);
-        portalRegion = actors == null ? null : new TextureRegion(actors, 80, 0, 16, 16);
+        heroSprite = loadedHero;
+        npcRegions = loadedNpcRegions;
+        npcSheet = loadedNpcSheet;
+        warmGlow = loadedWarmGlow;
+        coolGlow = loadedCoolGlow;
     }
 
     @Override
@@ -83,6 +119,7 @@ public final class HubScreen extends BaseScreen {
             renderError();
             return;
         }
+        stateTime += delta;
         if (dialogue != null) {
             handleDialogueInput();
         } else {
@@ -101,7 +138,9 @@ public final class HubScreen extends BaseScreen {
             }
         }
 
-        clear(0.04f, 0.04f, 0.07f);
+        heroSprite.update(delta);
+        updateCamera();
+        clear(0.02f, 0.02f, 0.04f);
         drawWorld();
         drawHud();
         if (dialogue != null) {
@@ -109,7 +148,7 @@ public final class HubScreen extends BaseScreen {
         }
     }
 
-    /** Движение удержанием клавиш; позиция непрерывна, стены и NPC скользят по осям. */
+    /** Движение удержанием клавиш; стены, мебель и NPC скользят по осям. */
     private void moveHero(float delta) {
         float dx = 0f;
         float dy = 0f;
@@ -126,9 +165,19 @@ public final class HubScreen extends BaseScreen {
             dy += 1f;
         }
         if (dx == 0f && dy == 0f) {
+            heroMoving = false;
             return;
         }
+        float previousX = movement.x();
+        float previousY = movement.y();
         movement.move(dx, dy, MOVE_SPEED * Math.min(delta, 0.05f));
+        heroMoving = Math.abs(movement.x() - previousX) > 0.0001f
+                || Math.abs(movement.y() - previousY) > 0.0001f;
+        if (dx < 0f) {
+            heroFacing = -1;
+        } else if (dx > 0f) {
+            heroFacing = 1;
+        }
         if (world.portalTargetAt(movement.cell()).isPresent()) {
             ctx.save();
             ctx.session.startRun();
@@ -143,6 +192,7 @@ public final class HubScreen extends BaseScreen {
                         Gdx.files.internal("dialogues/" + npcId + ".json"));
                 dialogue = new DialogueSession(tree, ctx.session.meta());
                 dialogueIndex = 0;
+                heroMoving = false;
                 notice = null;
             } catch (RuntimeException e) {
                 notice = "Не удалось открыть диалог: " + e.getMessage();
@@ -193,49 +243,97 @@ public final class HubScreen extends BaseScreen {
         }
     }
 
+    /** Камера следует за героем и не выходит за границы карты. */
+    private void updateCamera() {
+        float halfW = worldViewport.getWorldWidth() / 2f;
+        float halfH = worldViewport.getWorldHeight() / 2f;
+        float mapW = world.map().width() * TILE;
+        float mapH = world.map().height() * TILE;
+        float x = movement.x() * TILE;
+        float y = (world.map().height() - movement.y()) * TILE;
+        x = Math.max(halfW, Math.min(mapW - halfW, x));
+        y = Math.max(halfH, Math.min(mapH - halfH, y));
+        worldCamera.position.set(x, y, 0f);
+        worldCamera.update();
+    }
+
     private void drawWorld() {
         worldViewport.apply();
         mapRenderer.setView(worldCamera);
         mapRenderer.render();
 
+        List<ActorDraw> actors = actorDraws();
+        drawActorShadows(actors);
+
         ctx.batch.setProjectionMatrix(worldCamera.combined);
         ctx.batch.begin();
-        drawHero();
-        for (Map.Entry<Point, String> npc : world.npcs().entrySet()) {
-            drawActor(heroRegion, npc.getKey(), npcColor(npc.getValue()));
+        ctx.batch.setColor(Color.WHITE);
+        for (ActorDraw actor : actors) {
+            ctx.batch.draw(actor.region(),
+                    actor.x() * TILE - ActorSprite.FRAME_SIZE / 2f,
+                    (world.map().height() - actor.y()) * TILE - ACTOR_FEET_OFFSET,
+                    ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
         }
-        drawActor(portalRegion, world.portalPosition(), Color.WHITE);
+        ctx.batch.end();
+        drawGlows();
+    }
+
+    /** Тёплые пятна фонарей и пульсирующее свечение портала (аддитивное смешивание). */
+    private void drawGlows() {
+        if (warmGlow == null || coolGlow == null) {
+            return;
+        }
+        ctx.batch.setProjectionMatrix(worldCamera.combined);
+        ctx.batch.begin();
+        ctx.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        float mapHeight = world.map().height();
+        for (var lamp : world.map().objectsOfType("lamp")) {
+            float cx = (world.map().tileX(lamp) + 0.5f) * TILE;
+            float cy = (mapHeight - world.map().tileY(lamp) - 0.5f) * TILE;
+            float size = 72f;
+            ctx.batch.setColor(1f, 1f, 1f, 0.6f);
+            ctx.batch.draw(warmGlow, cx - size / 2f, cy - size / 2f, size, size);
+        }
+        float pulse = 0.9f + 0.1f * (float) Math.sin(stateTime * 2.5f);
+        float portalX = (world.portalPosition().x() + 0.5f) * TILE;
+        float portalY = (mapHeight - world.portalPosition().y() - 0.5f) * TILE + TILE * 2f;
+        float portalSize = 96f * pulse;
+        ctx.batch.setColor(1f, 1f, 1f, 0.38f);
+        ctx.batch.draw(coolGlow, portalX - portalSize / 2f, portalY - portalSize / 2f,
+                portalSize, portalSize);
+        ctx.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         ctx.batch.setColor(Color.WHITE);
         ctx.batch.end();
     }
 
-    private void drawHero() {
-        if (heroRegion == null) {
-            return;
+    private List<ActorDraw> actorDraws() {
+        List<ActorDraw> actors = new ArrayList<>();
+        for (Map.Entry<Point, String> npc : world.npcs().entrySet()) {
+            TextureRegion region = npcRegions.get(npc.getValue());
+            if (region == null) {
+                continue;
+            }
+            float x = npc.getKey().x() + 0.5f;
+            float y = npc.getKey().y() + 0.5f;
+            actors.add(new ActorDraw(region, x, y, y));
         }
-        ctx.batch.setColor(Color.WHITE);
-        ctx.batch.draw(heroRegion,
-                movement.x() * TILE - TILE / 2f,
-                (world.map().height() - movement.y()) * TILE - TILE / 2f,
-                TILE, TILE);
+        TextureRegion heroFrame = heroSprite.frame(
+                heroMoving, false, 0f, heroFacing < 0);
+        actors.add(new ActorDraw(heroFrame, movement.x(), movement.y(), movement.y()));
+        actors.sort(Comparator.comparingDouble(ActorDraw::sortY));
+        return actors;
     }
 
-    private void drawActor(TextureRegion region, Point cell, Color color) {
-        if (region == null) {
-            return;
+    private void drawActorShadows(List<ActorDraw> actors) {
+        ctx.shapes.setProjectionMatrix(worldCamera.combined);
+        ctx.shapes.begin(ShapeType.Filled);
+        ctx.shapes.setColor(0f, 0f, 0f, 0.35f);
+        for (ActorDraw actor : actors) {
+            float feetY = (world.map().height() - actor.y()) * TILE - ACTOR_FEET_OFFSET;
+            ctx.shapes.ellipse(actor.x() * TILE - 8f, feetY - 1f, 16f, 4f);
         }
-        ctx.batch.setColor(color);
-        ctx.batch.draw(region, cell.x() * TILE, (world.map().height() - 1 - cell.y()) * TILE,
-                TILE, TILE);
-    }
-
-    private static Color npcColor(String npcId) {
-        return switch (npcId) {
-            case "blacksmith" -> Color.valueOf("e08b4f");
-            case "alchemist" -> Color.valueOf("7fd18a");
-            case "keeper" -> Color.valueOf("7fa8e8");
-            default -> Color.WHITE;
-        };
+        ctx.shapes.end();
+        ctx.shapes.setColor(Color.WHITE);
     }
 
     private void drawHud() {
@@ -246,14 +344,25 @@ public final class HubScreen extends BaseScreen {
             String who = heir == null ? "—" : heir.name() + " (" + Labels.heroClass(heir.heroClass())
                     + ", " + Labels.ability(heir.ability())
                     + ", " + Labels.trait(heir.trait()) + ")";
-            ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 10);
+            ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 14);
             ctx.font.draw(ctx.batch, "Поколение: " + meta.generation() + "   Казна: " + meta.gold()
-                    + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 34);
+                    + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 44);
+
+            String zone = world.zoneAt(movement.cell()).map(HubZone::name).orElse("Хаб");
+            ctx.font.setColor(Color.GOLD);
+            ctx.font.draw(ctx.batch, "Зона: " + zone, 12, uiViewport.getWorldHeight() - 74);
+
+            ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch,
                     "Стрелки/WASD — движение (удерживайте), E — диалог, Esc — меню", 12, 28);
+            nearbyNpc().ifPresent(npcId -> {
+                ctx.font.setColor(NPC_HINT);
+                ctx.font.draw(ctx.batch, "E — поговорить: " + NPC_NAMES.getOrDefault(npcId, npcId),
+                        12, 82);
+            });
             if (notice != null) {
                 ctx.font.setColor(Color.SALMON);
-                ctx.font.draw(ctx.batch, notice, 12, 50);
+                ctx.font.draw(ctx.batch, notice, 12, 110);
             }
             ctx.font.setColor(Color.WHITE);
         });
@@ -300,6 +409,14 @@ public final class HubScreen extends BaseScreen {
         }
     }
 
+    private static String heroSheet(HeroClass heroClass) {
+        return switch (heroClass) {
+            case WARRIOR -> "sprites/characters/warrior.png";
+            case ARCHER -> "sprites/characters/archer.png";
+            case MAGE -> "sprites/characters/mage.png";
+        };
+    }
+
     @Override
     public void dispose() {
         if (mapRenderer != null) {
@@ -308,8 +425,20 @@ public final class HubScreen extends BaseScreen {
         if (tiledMap != null) {
             tiledMap.dispose();
         }
-        if (actors != null) {
-            actors.dispose();
+        if (heroSprite != null) {
+            heroSprite.dispose();
         }
+        if (npcSheet != null) {
+            npcSheet.dispose();
+        }
+        if (warmGlow != null) {
+            warmGlow.dispose();
+        }
+        if (coolGlow != null) {
+            coolGlow.dispose();
+        }
+    }
+
+    private record ActorDraw(TextureRegion region, float x, float y, float sortY) {
     }
 }

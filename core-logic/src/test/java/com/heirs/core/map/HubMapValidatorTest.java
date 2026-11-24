@@ -87,4 +87,24 @@ class HubMapValidatorTest {
         objs.set(0, obj(1, "spawn", 8, 8, Map.of()));       // клетка (0,0) — стена
         assertTrue(HubMapValidator.validate(map(objs, true)).stream().anyMatch(e -> e.contains("solid")));
     }
+
+    @Test
+    void zoneWithoutNameOrArea_isReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(new MapObject(8, "unnamed", "zone", 0, 0, 48, 48, Map.of()));
+        objs.add(new MapObject(9, "empty", "zone", 16, 16, 0, 16, Map.of("name", "Пустая")));
+        List<String> errors = HubMapValidator.validate(map(objs, true));
+
+        assertTrue(errors.stream().anyMatch(e -> e.contains("zone id=8 has no property name")));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("zone id=9 has empty area")));
+    }
+
+    @Test
+    void zoneOutsideMap_isReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(new MapObject(8, "far", "zone", 32, 32, 32, 32, Map.of("name", "Дальняя")));
+
+        assertTrue(HubMapValidator.validate(map(objs, true)).stream()
+                .anyMatch(e -> e.contains("zone id=8") && e.contains("outside")));
+    }
 }
