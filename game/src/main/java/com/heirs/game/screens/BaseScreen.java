@@ -4,15 +4,18 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.heirs.game.GameContext;
 import com.heirs.game.HeirsGame;
 
 /**
- * Базовый экран: мировая камера с фиксированным виртуальным размером (FitViewport) и отдельная
+ * Базовый экран: мировая камера с минимальным виртуальным размером (ExtendViewport) и отдельная
  * пиксельная камера для интерфейса (ScreenViewport), чтобы текст не расплывался при масштабировании.
+ *
+ * <p>ExtendViewport сохраняет высоту мира и расширяет ширину под соотношение сторон окна:
+ * в fullscreen 16:9 нет чёрных полос, видно больше улицы/подземелья по горизонтали.
  */
 public abstract class BaseScreen extends ScreenAdapter {
 
@@ -28,7 +31,13 @@ public abstract class BaseScreen extends ScreenAdapter {
     protected BaseScreen(HeirsGame game, float worldWidth, float worldHeight) {
         this.game = game;
         this.ctx = game.ctx();
-        this.worldViewport = new FitViewport(worldWidth, worldHeight, worldCamera);
+        this.worldViewport = createWorldViewport(worldWidth, worldHeight, worldCamera);
+    }
+
+    /** Мировой viewport: высота фиксирована, ширина расширяется под окно (без letterbox). */
+    static Viewport createWorldViewport(
+            float worldWidth, float worldHeight, OrthographicCamera camera) {
+        return new ExtendViewport(worldWidth, worldHeight, camera);
     }
 
     @Override
