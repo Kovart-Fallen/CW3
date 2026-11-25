@@ -68,6 +68,7 @@ public final class HubScreen extends BaseScreen {
     private String error;
     private String notice;
     private DialogueSession dialogue;
+    private String activeNpcId;
     private int dialogueIndex;
     private int heroFacing = 1;
     private boolean heroMoving;
@@ -210,6 +211,7 @@ public final class HubScreen extends BaseScreen {
                 DialogueTree tree = GameAssets.loadDialogue(
                         Gdx.files.internal("dialogues/" + npcId + ".json"));
                 dialogue = new DialogueSession(tree, ctx.session.meta());
+                activeNpcId = npcId;
                 dialogueIndex = 0;
                 heroMoving = false;
                 notice = null;
@@ -231,14 +233,14 @@ public final class HubScreen extends BaseScreen {
 
     private void handleDialogueInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            dialogue = null;
+            closeDialogue();
             return;
         }
         List<DialogueChoice> choices = dialogue.availableChoices();
         if (choices.isEmpty()) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
                     || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                dialogue = null;
+                closeDialogue();
             }
             return;
         }
@@ -441,25 +443,30 @@ public final class HubScreen extends BaseScreen {
 
     private void drawDialogue() {
         float width = uiViewport.getWorldWidth();
-        float height = uiViewport.getWorldHeight();
-        ctx.shapes.setProjectionMatrix(uiViewport.getCamera().combined);
-        ctx.shapes.begin(ShapeType.Filled);
-        ctx.shapes.setColor(0f, 0f, 0f, 0.55f);
-        ctx.shapes.rect(0, 0, width, height);
-        ctx.shapes.end();
-
         var node = dialogue.currentNode();
         float panelY = 20f;
         float panelHeight = 220f;
+        float portraitSize = 72f;
+        float portraitX = 36f;
+        float portraitY = panelY + panelHeight - portraitSize - 18f;
+        float textX = portraitX + portraitSize + 18f;
         drawUi(() -> {
             ctx.ui.panel(ctx.batch, 20f, panelY, width - 40f, panelHeight);
-            ctx.ui.icon(ctx.batch, "talk", 34f, panelY + panelHeight - 66f, 48f);
+            ctx.ui.slot(ctx.batch, portraitX, portraitY, portraitSize);
+            TextureRegion portrait = activeNpcId == null ? null : npcRegions.get(activeNpcId);
+            if (portrait != null) {
+                ctx.batch.setColor(Color.WHITE);
+                ctx.batch.draw(portrait, portraitX + 8f, portraitY + 8f,
+                        portraitSize - 16f, portraitSize - 16f);
+            } else {
+                ctx.ui.icon(ctx.batch, "talk", portraitX + 14f, portraitY + 14f, 44f);
+            }
             if (node.isPresent()) {
                 ctx.font.setColor(UiSkin.GOLD);
-                ctx.font.draw(ctx.batch, node.get().speaker(), 94f, panelY + panelHeight - 28f);
+                ctx.font.draw(ctx.batch, node.get().speaker(), textX, panelY + panelHeight - 28f);
                 ctx.font.setColor(Color.WHITE);
-                ctx.font.draw(ctx.batch, dialogue.text(), 34f, panelY + panelHeight - 58f,
-                        width - 68f, Align.left, true);
+                ctx.font.draw(ctx.batch, dialogue.text(), textX, panelY + panelHeight - 58f,
+                        width - textX - 34f, Align.left, true);
             }
             List<String> choices = dialogue.availableChoiceTexts();
             if (choices.isEmpty()) {
@@ -479,6 +486,11 @@ public final class HubScreen extends BaseScreen {
                     0, panelY + 22f, width, Align.center, false);
             ctx.font.setColor(Color.WHITE);
         });
+    }
+
+    private void closeDialogue() {
+        dialogue = null;
+        activeNpcId = null;
     }
 
     private float choiceY(int index) {
