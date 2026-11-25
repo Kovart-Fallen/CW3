@@ -546,7 +546,8 @@ public final class DungeonScreen extends BaseScreen {
         float height = uiViewport.getWorldHeight();
         drawUi(() -> {
             ctx.ui.panel(ctx.batch, 10f, height - 120f, 370f, 112f);
-            ctx.ui.icon(ctx.batch, classIcon(hero.heroClass()), 20f, height - 108f, 48f);
+            ctx.ui.slot(ctx.batch, 18f, height - 110f, 54f);
+            ctx.ui.icon(ctx.batch, classIcon(hero.heroClass()), 25f, height - 103f, 40f);
             ctx.smallFont.setColor(UiSkin.GOLD);
             ctx.smallFont.draw(ctx.batch,
                     Labels.heroClass(hero.heroClass()) + " · ур. " + hero.level()
@@ -557,7 +558,7 @@ public final class DungeonScreen extends BaseScreen {
             ctx.smallFont.setColor(Color.WHITE);
             ctx.smallFont.draw(ctx.batch, "HP " + hero.hp() + "/" + hero.maxHp(),
                     80f, height - 59f, 270f, Align.right, false);
-            ctx.ui.bar(ctx.batch, 80f, height - 94f, 278f, 8f,
+            ctx.ui.barSmall(ctx.batch, 80f, height - 94f, 278f, 8f,
                     UiLayout.fraction(hero.xp(), hero.xpToNext()), UiSkin.XP);
             ctx.smallFont.setColor(UiSkin.MUTED);
             ctx.smallFont.draw(ctx.batch, "Способность: " + Labels.ability(hero.ability()),
