@@ -83,6 +83,8 @@ class GameAssetsHeadlessTest {
         try {
             assertThat(font.getData().getGlyph('Ж')).isNotNull();
             assertThat(font.getData().getGlyph('ё')).isNotNull();
+            assertThat(font.getData().getGlyph('↑')).isNotNull();
+            assertThat(font.getData().getGlyph('→')).isNotNull();
             assertThat(font.getData().scaleX).isEqualTo(1f / FontFactory.SUPERSAMPLE);
         } finally {
             font.dispose();
