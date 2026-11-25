@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -27,6 +28,7 @@ public abstract class BaseScreen extends ScreenAdapter {
     protected final OrthographicCamera worldCamera = new OrthographicCamera();
     protected final Viewport worldViewport;
     protected final ScreenViewport uiViewport = new ScreenViewport();
+    private final Vector2 pointer = new Vector2();
 
     protected BaseScreen(HeirsGame game, float worldWidth, float worldHeight) {
         this.game = game;
@@ -65,5 +67,12 @@ public abstract class BaseScreen extends ScreenAdapter {
         ctx.batch.begin();
         drawing.run();
         ctx.batch.end();
+    }
+
+    /** Координаты указателя мыши в UI-мире (y вверх, единицы UI-масштаба). */
+    protected Vector2 pointerUi() {
+        pointer.set(Gdx.input.getX(), Gdx.input.getY());
+        uiViewport.unproject(pointer);
+        return pointer;
     }
 }

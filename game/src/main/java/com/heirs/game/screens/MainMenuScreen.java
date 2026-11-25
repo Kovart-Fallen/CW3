@@ -7,6 +7,7 @@ import com.badlogic.gdx.utils.Align;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.save.SaveException;
 import com.heirs.game.HeirsGame;
+import com.heirs.game.ui.MenuHit;
 import com.heirs.game.ui.SettingsOverlay;
 
 /**
@@ -16,11 +17,19 @@ import com.heirs.game.ui.SettingsOverlay;
 public final class MainMenuScreen extends BaseScreen {
 
     private static final String[] ITEMS = {"Новая игра", "Продолжить", "Настройки", "Выход"};
+    private static final int NEW_GAME = 0;
     private static final int CONTINUE = 1;
     private static final int SETTINGS = 2;
+    private static final int QUIT = 3;
+    private static final float ROW_HEIGHT = 34f;
+    private static final float CONFIRM_SPACING = 40f;
+    private static final float CONFIRM_ROW_HEIGHT = 34f;
+    private static final int CONFIRM_YES = 0;
+    private static final int CONFIRM_NO = 1;
 
     private final SettingsOverlay settings;
     private int selected;
+    private int confirmationChoice;
     private boolean confirmOverwrite;
 
     public MainMenuScreen(HeirsGame game) {
@@ -31,7 +40,10 @@ public final class MainMenuScreen extends BaseScreen {
     @Override
     public void render(float delta) {
         if (settings.isOpen()) {
-            settings.handleInput();
+            var mouse = pointerUi();
+            settings.handleInput(
+                    uiViewport.getWorldWidth(), uiViewport.getWorldHeight(),
+                    mouse.x, mouse.y);
             drawSettings();
             return;
         }
@@ -75,15 +87,24 @@ public final class MainMenuScreen extends BaseScreen {
         float h = uiViewport.getWorldHeight();
         drawUi(() -> {
             ctx.titleFont.setColor(Color.WHITE);
-            ctx.titleFont.draw(ctx.batch, "Начать новую игру?", 0, h * 0.65f, w, Align.center, false);
+            ctx.titleFont.draw(ctx.batch, "Начать новую игру?", 0, h * 0.68f, w, Align.center, false);
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch, "Текущее сохранение будет перезаписано.",
-                    0, h * 0.48f, w, Align.center, false);
+                    0, h * 0.52f, w, Align.center, false);
             ctx.font.draw(ctx.batch, "Старый файл сохранится как meta.json.bak.",
-                    0, h * 0.40f, w, Align.center, false);
-            ctx.font.draw(ctx.batch, "Enter — подтвердить, Esc — отмена",
-                    0, h * 0.22f, w, Align.center, false);
+                    0, h * 0.45f, w, Align.center, false);
+            drawConfirmOption(CONFIRM_YES, "Да, начать", h * 0.30f, w);
+            drawConfirmOption(CONFIRM_NO, "Отмена", h * 0.30f - CONFIRM_SPACING, w);
+            ctx.font.setColor(Color.LIGHT_GRAY);
+            ctx.font.draw(ctx.batch, "Enter/ЛКМ — подтвердить, Esc — отмена",
+                    0, h * 0.12f, w, Align.center, false);
         });
+    }
+
+    private void drawConfirmOption(int index, String text, float topY, float width) {
+        ctx.font.setColor(index == confirmationChoice ? Color.GOLD : Color.WHITE);
+        String prefix = index == confirmationChoice ? "> " : "  ";
+        ctx.font.draw(ctx.batch, prefix + text, 0, topY, width, Align.center, false);
     }
 
     private void drawSettings() {
@@ -103,38 +124,89 @@ public final class MainMenuScreen extends BaseScreen {
             moveSelection(-1);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            switch (selected) {
-                case 0 -> {
-                    if (ctx.hasSaveFile()) {
-                        confirmOverwrite = true;
-                        return false;
-                    }
-                    return startNewGame();
-                }
-                case CONTINUE -> {
-                    if (ctx.hasContinue()) {
-                        ctx.continueGame();
-                        game.goTo(GamePhase.HUB);
-                        return true;
-                    }
-                }
-                case SETTINGS -> settings.open();
-                case 3 -> Gdx.app.exit();
-                default -> { }
+            return activate(selected);
+        }
+
+        var mouse = pointerUi();
+        int hovered = MenuHit.rowAt(
+                mouse.x, mouse.y, uiViewport.getWorldWidth(),
+                uiViewport.getWorldHeight() * 0.5f, ROW_HEIGHT, ROW_HEIGHT, ITEMS.length);
+        if (hovered >= 0 && isEnabled(hovered)) {
+            selected = hovered;
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                return activate(hovered);
             }
         }
         return false;
     }
 
+    private boolean activate(int index) {
+        if (!isEnabled(index)) {
+            return false;
+        }
+        return switch (index) {
+            case NEW_GAME -> ctx.hasSaveFile() ? requestNewGame() : startNewGame();
+            case CONTINUE -> {
+                ctx.continueGame();
+                game.goTo(GamePhase.HUB);
+                yield true;
+            }
+            case SETTINGS -> {
+                settings.open();
+                yield false;
+            }
+            case QUIT -> {
+                Gdx.app.exit();
+                yield false;
+            }
+            default -> false;
+        };
+    }
+
+    private boolean requestNewGame() {
+        confirmOverwrite = true;
+        confirmationChoice = CONFIRM_YES;
+        return false;
+    }
+
+    private boolean isEnabled(int index) {
+        return index != CONTINUE || ctx.hasContinue();
+    }
+
     private boolean handleOverwriteConfirmation() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             confirmOverwrite = false;
+            return false;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP)
+                || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            confirmationChoice = confirmationChoice == CONFIRM_YES ? CONFIRM_NO : CONFIRM_YES;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            confirmOverwrite = false;
-            return startNewGame();
+            return activateConfirmation(confirmationChoice);
+        }
+
+        var mouse = pointerUi();
+        float height = uiViewport.getWorldHeight();
+        int hovered = MenuHit.rowAt(
+                mouse.x, mouse.y, uiViewport.getWorldWidth(),
+                height * 0.30f, CONFIRM_SPACING, CONFIRM_ROW_HEIGHT, 2);
+        if (hovered >= 0) {
+            confirmationChoice = hovered;
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                return activateConfirmation(hovered);
+            }
         }
         return false;
+    }
+
+    private boolean activateConfirmation(int choice) {
+        if (choice == CONFIRM_NO) {
+            confirmOverwrite = false;
+            return false;
+        }
+        confirmOverwrite = false;
+        return startNewGame();
     }
 
     private boolean startNewGame() {

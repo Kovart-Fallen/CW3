@@ -13,7 +13,7 @@ import com.heirs.game.settings.GameSettings;
 
 /**
  * Общее окно настроек для главного меню и паузы. Управление: стрелки вверх/вниз — выбор,
- * влево/вправо — изменение, Enter — переключить/сбросить, Esc — закрыть.
+ * влево/вправо — изменение, Enter — переключить/сбросить, Esc — закрыть; мышь — наведение и клик.
  */
 public final class SettingsOverlay {
 
@@ -44,7 +44,7 @@ public final class SettingsOverlay {
     }
 
     /** @return true, если окно осталось открытым */
-    public boolean handleInput() {
+    public boolean handleInput(float width, float height, float mouseX, float mouseY) {
         if (!open) {
             return false;
         }
@@ -58,10 +58,20 @@ public final class SettingsOverlay {
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
             selected = (selected + 1) % ITEMS;
         }
+
+        float rowHeight = height * 0.08f;
+        int hovered = MenuHit.rowAt(
+                mouseX, mouseY, width, height * 0.60f, rowHeight, rowHeight, ITEMS);
+        if (hovered >= 0) {
+            selected = hovered;
+        }
+        boolean clicked = hovered >= 0 && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+
         if (selected == FULLSCREEN
                 && (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
                 || Gdx.input.isKeyJustPressed(Input.Keys.LEFT)
-                || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT))) {
+                || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)
+                || clicked)) {
             ctx.settings.toggleFullscreen();
             ctx.settings.applyDisplayMode();
         }
@@ -72,11 +82,11 @@ public final class SettingsOverlay {
             if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
                 ctx.settings.adjustCameraZoom(GameSettings.CAMERA_ZOOM_STEP);
             }
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || clicked) {
                 ctx.settings.setCameraZoom(GameSettings.DEFAULT_CAMERA_ZOOM);
             }
         }
-        if (selected == BACK && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+        if (selected == BACK && (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || clicked)) {
             close();
             return false;
         }
@@ -116,7 +126,7 @@ public final class SettingsOverlay {
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch,
-                "↑/↓ — выбор, ←/→ — изменить, Enter — переключить/сброс, Esc — назад\n"
+                "Стрелки или мышь — выбор, влево/вправо — изменить, Enter/ЛКМ — переключить/сброс, Esc — назад\n"
                         + "колесо мыши в подземелье — приблизить/отдалить камеру",
                 0, height * 0.20f, width, Align.center, false);
         font.setColor(Color.WHITE);

@@ -25,6 +25,7 @@ import com.heirs.game.settings.GameSettings;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
+import com.heirs.game.ui.MenuHit;
 import com.heirs.game.ui.SettingsOverlay;
 import java.util.HashMap;
 import java.util.List;
@@ -142,7 +143,10 @@ public final class DungeonScreen extends BaseScreen {
         }
         if (paused) {
             if (settings.isOpen()) {
-                settings.handleInput();
+                var mouse = pointerUi();
+                settings.handleInput(
+                        uiViewport.getWorldWidth(), uiViewport.getWorldHeight(),
+                        mouse.x, mouse.y);
             } else {
                 handlePause();
             }
@@ -269,15 +273,33 @@ public final class DungeonScreen extends BaseScreen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
             pauseSelection = (pauseSelection + 1) % 3;
         }
+
+        float width = uiViewport.getWorldWidth();
+        float height = uiViewport.getWorldHeight();
+        float rowHeight = height * 0.06f;
+        var mouse = pointerUi();
+        int hovered = MenuHit.rowAt(
+                mouse.x, mouse.y, width, height * 0.5f, rowHeight, rowHeight, 3);
+        if (hovered >= 0) {
+            pauseSelection = hovered;
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                activatePause(hovered);
+                return;
+            }
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            switch (pauseSelection) {
-                case 0 -> paused = false;
-                case 1 -> settings.open();
-                default -> {
-                    ctx.session.finishRun();
-                    ctx.save();
-                    game.goTo(GamePhase.RUN_SUMMARY);
-                }
+            activatePause(pauseSelection);
+        }
+    }
+
+    private void activatePause(int index) {
+        switch (index) {
+            case 0 -> paused = false;
+            case 1 -> settings.open();
+            default -> {
+                ctx.session.finishRun();
+                ctx.save();
+                game.goTo(GamePhase.RUN_SUMMARY);
             }
         }
     }
@@ -581,7 +603,7 @@ public final class DungeonScreen extends BaseScreen {
                             + "Выйти из забега (поражение)",
                     0, height * 0.38f, width, Align.center, false);
             ctx.font.setColor(Color.LIGHT_GRAY);
-            ctx.font.draw(ctx.batch, "Стрелки — выбор, Enter — подтвердить, Esc — продолжить",
+            ctx.font.draw(ctx.batch, "Стрелки/мышь — выбор, Enter/ЛКМ — подтвердить, Esc — продолжить",
                     0, height * 0.2f, width, Align.center, false);
             ctx.font.setColor(Color.WHITE);
         });

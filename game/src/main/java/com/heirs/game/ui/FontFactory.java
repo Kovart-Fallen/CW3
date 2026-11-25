@@ -17,7 +17,7 @@ public final class FontFactory {
     public static final int SUPERSAMPLE = 4;
 
     private static final String CYRILLIC =
-            "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№—«»…";
+            "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№—«»…↑↓←→";
 
     private FontFactory() {
     }
