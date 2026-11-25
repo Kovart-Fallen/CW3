@@ -37,7 +37,8 @@ class AssetsPresenceTest {
                 "sprites/hub_props.png",
                 "sprites/glow_warm.png",
                 "sprites/glow_cool.png",
-                "sprites/projectiles.png");
+                "sprites/projectiles.png",
+                "ui/ui.png");
         for (String rel : required) {
             Path p = Path.of("..", "assets").resolve(rel);
             assertTrue(Files.isRegularFile(p), "missing asset: " + rel);
@@ -82,6 +83,44 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "sprites", "glow_warm.png").toFile());
         assertEquals(64, glow.getWidth());
         assertEquals(64, glow.getHeight());
+    }
+
+    @Test
+    void uiAtlas_hasPanelButtonSlotAndDistinctIcons() throws IOException {
+        BufferedImage ui = ImageIO.read(
+                Path.of("..", "assets", "ui", "ui.png").toFile());
+        assertEquals(256, ui.getWidth());
+        assertEquals(224, ui.getHeight());
+        assertFalse(emptyRegion(ui, 2, 2, 20, 20), "panel region");
+        assertFalse(emptyRegion(ui, 34, 2, 20, 20), "button region");
+        assertFalse(emptyRegion(ui, 130, 2, 16, 16), "slot region");
+        assertFalse(emptyRegion(ui, 0, 112, 96, 96), "background region");
+        for (int index = 0; index < 28; index++) {
+            int column = index % 8;
+            int row = index / 8;
+            assertFalse(emptyRegion(ui, column * 16, 32 + row * 16, 16, 16),
+                    "icon " + row + "/" + column);
+        }
+        int[] heart = regionPixels(ui, 0, 32, 16, 16);
+        int[] skull = regionPixels(ui, 48, 32, 16, 16);
+        assertFalse(Arrays.equals(heart, skull), "icons must not repeat");
+    }
+
+    private static boolean emptyRegion(
+            BufferedImage image, int x, int y, int width, int height) {
+        for (int py = y; py < y + height; py++) {
+            for (int px = x; px < x + width; px++) {
+                if (((image.getRGB(px, py) >>> 24) & 0xFF) > 8) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static int[] regionPixels(
+            BufferedImage image, int x, int y, int width, int height) {
+        return image.getRGB(x, y, width, height, null, 0, width);
     }
 
     @Test

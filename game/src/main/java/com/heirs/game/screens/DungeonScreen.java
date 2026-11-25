@@ -25,8 +25,9 @@ import com.heirs.game.settings.GameSettings;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.EventLog;
 import com.heirs.game.ui.Labels;
-import com.heirs.game.ui.MenuHit;
 import com.heirs.game.ui.SettingsOverlay;
+import com.heirs.game.ui.UiLayout;
+import com.heirs.game.ui.UiSkin;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -275,21 +276,28 @@ public final class DungeonScreen extends BaseScreen {
         }
 
         float width = uiViewport.getWorldWidth();
-        float height = uiViewport.getWorldHeight();
-        float rowHeight = height * 0.06f;
         var mouse = pointerUi();
-        int hovered = MenuHit.rowAt(
-                mouse.x, mouse.y, width, height * 0.5f, rowHeight, rowHeight, 3);
-        if (hovered >= 0) {
-            pauseSelection = hovered;
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                activatePause(hovered);
-                return;
+        for (int i = 0; i < 3; i++) {
+            if (pauseContains(i, mouse.x, mouse.y)) {
+                pauseSelection = i;
+                if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                    activatePause(i);
+                    return;
+                }
             }
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
             activatePause(pauseSelection);
         }
+    }
+
+    private float pauseTop(int index) {
+        return uiViewport.getWorldHeight() * (0.54f - index * 0.08f);
+    }
+
+    private boolean pauseContains(int index, float x, float y) {
+        return UiLayout.contains(x, y, uiViewport.getWorldWidth() / 2f - 180f,
+                pauseTop(index) - 44f, 360f, 44f);
     }
 
     private void activatePause(int index) {
@@ -308,7 +316,8 @@ public final class DungeonScreen extends BaseScreen {
         float width = uiViewport.getWorldWidth();
         float height = uiViewport.getWorldHeight();
         settings.drawBackdrop(ctx.shapes, uiViewport.getCamera().combined, width, height);
-        drawUi(() -> settings.draw(ctx.batch, ctx.font, ctx.titleFont, width, height));
+        drawUi(() -> settings.draw(
+                ctx.batch, ctx.font, ctx.smallFont, ctx.titleFont, width, height));
     }
 
     private void updateCamera() {
@@ -536,49 +545,118 @@ public final class DungeonScreen extends BaseScreen {
         float width = uiViewport.getWorldWidth();
         float height = uiViewport.getWorldHeight();
         drawUi(() -> {
-            ctx.font.setColor(Color.WHITE);
-            ctx.font.draw(ctx.batch,
-                    "HP " + hero.hp() + "/" + hero.maxHp()
-                            + "   Уровень " + hero.level()
-                            + "   XP " + hero.xp() + "/" + hero.xpToNext(),
-                    12, height - 12);
-            ctx.font.draw(ctx.batch,
-                    "Золото " + run.gold() + "   Глубина " + run.depth()
-                            + "   Убийства " + run.kills(),
-                    12, height - 34);
-            ctx.font.draw(ctx.batch,
-                    "Класс: " + Labels.heroClass(hero.heroClass())
-                            + "   Атака: ЛКМ   Способность: " + Labels.ability(hero.ability())
-                            + " (готовность " + String.format("%.1f", dungeon.abilityCooldown()) + " с)"
-                            + "   Инвентарь: " + inventoryLine(run),
-                    12, height - 56);
+            ctx.ui.panel(ctx.batch, 10f, height - 120f, 370f, 112f);
+            ctx.ui.icon(ctx.batch, classIcon(hero.heroClass()), 20f, height - 108f, 48f);
+            ctx.smallFont.setColor(UiSkin.GOLD);
+            ctx.smallFont.draw(ctx.batch,
+                    Labels.heroClass(hero.heroClass()) + " · ур. " + hero.level()
+                            + " · XP " + hero.xp() + "/" + hero.xpToNext(),
+                    80f, height - 26f);
+            ctx.ui.bar(ctx.batch, 80f, height - 76f, 278f, 22f,
+                    UiLayout.fraction(hero.hp(), hero.maxHp()), UiSkin.HP);
+            ctx.smallFont.setColor(Color.WHITE);
+            ctx.smallFont.draw(ctx.batch, "HP " + hero.hp() + "/" + hero.maxHp(),
+                    80f, height - 59f, 270f, Align.right, false);
+            ctx.ui.bar(ctx.batch, 80f, height - 94f, 278f, 8f,
+                    UiLayout.fraction(hero.xp(), hero.xpToNext()), UiSkin.XP);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "Способность: " + Labels.ability(hero.ability()),
+                    80f, height - 104f);
 
-            ctx.font.setColor(Color.LIGHT_GRAY);
-            List<String> lines = log.lines();
-            for (int i = 0; i < lines.size(); i++) {
-                ctx.font.draw(ctx.batch, lines.get(i), 12, 150 - i * 20);
-            }
+            ctx.ui.panel(ctx.batch, width - 240f, height - 104f, 228f, 96f);
+            drawResource("coin", "Золото " + run.gold(), width - 226f, height - 30f);
+            drawResource("skull", "Убийства " + run.kills(), width - 226f, height - 54f);
+            drawResource("stairs", "Глубина " + run.depth(), width - 226f, height - 78f);
+
+            drawAbilityPanel();
+            drawInventoryPanel(width);
+            drawLogPanel(width);
+            drawHintBar(width);
+
+            ctx.smallFont.setColor(Color.WHITE);
             ctx.font.setColor(Color.WHITE);
-            ctx.font.draw(ctx.batch,
-                    "ЛКМ — атака, стрелки/WASD — движение, колесо — камера, Space — способность, H — хитбоксы, Enter — спуск, Esc — пауза",
-                    12, 26, width - 24, Align.left, true);
         });
     }
 
-    private static String inventoryLine(RunState run) {
+    private void drawResource(String icon, String text, float x, float topY) {
+        ctx.ui.icon(ctx.batch, icon, x, topY - 16f, 18f);
+        ctx.smallFont.setColor(UiSkin.MUTED);
+        ctx.smallFont.draw(ctx.batch, text, x + 24f, topY);
+    }
+
+    private void drawAbilityPanel() {
+        float x = 10f;
+        float y = 38f;
+        ctx.ui.panel(ctx.batch, x, y, 210f, 56f);
+        ctx.ui.icon(ctx.batch, abilityIcon(run.hero().ability()), x + 10f, y + 12f, 32f);
+        ctx.smallFont.setColor(Color.WHITE);
+        ctx.smallFont.draw(ctx.batch, Labels.ability(run.hero().ability()), x + 50f, y + 46f);
+        float cooldown = dungeon.abilityCooldown();
+        ctx.smallFont.setColor(cooldown <= 0f ? UiSkin.READY : UiSkin.GOLD);
+        ctx.smallFont.draw(ctx.batch,
+                cooldown <= 0f ? "Готово · Space" : String.format("Перезарядка %.1f с", cooldown),
+                x + 50f, y + 28f);
+    }
+
+    private void drawInventoryPanel(float width) {
+        float x = width / 2f - 160f;
+        float y = 38f;
+        ctx.ui.panel(ctx.batch, x, y, 320f, 56f);
         var items = run.inventory();
-        if (items.isEmpty()) {
-            return "0/" + com.heirs.core.item.Inventory.CAPACITY;
-        }
-        StringBuilder text = new StringBuilder(items.size() + "/"
-                + com.heirs.core.item.Inventory.CAPACITY + " [");
-        for (int i = 0; i < items.size(); i++) {
-            if (i > 0) {
-                text.append(", ");
+        for (int i = 0; i < com.heirs.core.item.Inventory.CAPACITY; i++) {
+            float slotX = x + 10f + i * 50f;
+            float slotY = y + 11f;
+            ctx.ui.slot(ctx.batch, slotX, slotY, 34f);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, String.valueOf(i + 1), slotX + 3f, slotY + 32f);
+            if (i < items.size()) {
+                ctx.ui.icon(ctx.batch, "potion", slotX + 5f, slotY + 4f, 24f);
             }
-            text.append(i + 1).append(' ').append(Labels.item(items.get(i)));
         }
-        return text.append(']').toString();
+    }
+
+    private void drawLogPanel(float width) {
+        float x = width - 350f;
+        float y = 38f;
+        ctx.ui.panel(ctx.batch, x, y, 338f, 144f);
+        ctx.smallFont.setColor(UiSkin.GOLD);
+        ctx.smallFont.draw(ctx.batch, "Журнал", x + 12f, y + 134f);
+        List<String> lines = log.lines();
+        if (lines.isEmpty()) {
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "Пока тихо", x + 12f, y + 112f);
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            ctx.smallFont.setColor(i == lines.size() - 1 ? Color.WHITE : UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, lines.get(i), x + 12f, y + 112f - i * 18f);
+        }
+    }
+
+    private void drawHintBar(float width) {
+        ctx.ui.panel(ctx.batch, 10f, 8f, width - 20f, 24f);
+        ctx.smallFont.setColor(UiSkin.MUTED);
+        ctx.smallFont.draw(ctx.batch,
+                "ЛКМ — атака · WASD — движение · Space — способность · H — хитбоксы · Enter — спуск · Esc — пауза",
+                0f, 25f, width, Align.center, false);
+    }
+
+    private static String classIcon(HeroClass heroClass) {
+        return switch (heroClass) {
+            case WARRIOR -> "sword";
+            case ARCHER -> "bow";
+            case MAGE -> "staff";
+        };
+    }
+
+    private static String abilityIcon(com.heirs.core.meta.Ability ability) {
+        return switch (ability) {
+            case DASH -> "boots";
+            case SHIELD -> "shield";
+            case ARROW_VOLLEY -> "bow";
+            case FIREBALL -> "flame";
+            case HEAL -> "heart";
+        };
     }
 
     private void drawPause() {
@@ -590,23 +668,25 @@ public final class DungeonScreen extends BaseScreen {
         ctx.shapes.rect(0, 0, width, height);
         ctx.shapes.end();
         drawUi(() -> {
+            ctx.ui.panel(ctx.batch, width / 2f - 220f, height / 2f - 190f, 440f, 380f);
             ctx.titleFont.setColor(Color.WHITE);
-            ctx.titleFont.draw(ctx.batch, "Пауза", 0, height * 0.7f, width, Align.center, false);
-            ctx.font.setColor(pauseSelection == 0 ? Color.GOLD : Color.WHITE);
-            ctx.font.draw(ctx.batch, (pauseSelection == 0 ? "> " : "  ") + "Продолжить",
-                    0, height * 0.5f, width, Align.center, false);
-            ctx.font.setColor(pauseSelection == 1 ? Color.GOLD : Color.WHITE);
-            ctx.font.draw(ctx.batch, (pauseSelection == 1 ? "> " : "  ") + "Настройки",
-                    0, height * 0.44f, width, Align.center, false);
-            ctx.font.setColor(pauseSelection == 2 ? Color.GOLD : Color.WHITE);
-            ctx.font.draw(ctx.batch, (pauseSelection == 2 ? "> " : "  ")
-                            + "Выйти из забега (поражение)",
-                    0, height * 0.38f, width, Align.center, false);
-            ctx.font.setColor(Color.LIGHT_GRAY);
-            ctx.font.draw(ctx.batch, "Стрелки/мышь — выбор, Enter/ЛКМ — подтвердить, Esc — продолжить",
-                    0, height * 0.2f, width, Align.center, false);
+            ctx.titleFont.draw(ctx.batch, "Пауза", 0, height * 0.70f, width, Align.center, false);
+            drawPauseButton(0, "Продолжить", "play");
+            drawPauseButton(1, "Настройки", "gear");
+            drawPauseButton(2, "Выйти из забега", "door");
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch,
+                    "Стрелки/мышь — выбор, Enter/ЛКМ — подтвердить, Esc — продолжить",
+                    0, height * 0.30f, width, Align.center, false);
             ctx.font.setColor(Color.WHITE);
         });
+    }
+
+    private void drawPauseButton(int index, String label, String icon) {
+        boolean active = pauseSelection == index;
+        ctx.ui.button(ctx.batch, ctx.font, uiViewport.getWorldWidth() / 2f - 180f,
+                pauseTop(index) - 44f, 360f, 44f, label, icon,
+                active ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
     }
 
     @Override

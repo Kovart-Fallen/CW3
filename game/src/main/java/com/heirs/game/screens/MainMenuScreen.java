@@ -3,12 +3,14 @@ package com.heirs.game.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.utils.Align;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.save.SaveException;
 import com.heirs.game.HeirsGame;
-import com.heirs.game.ui.MenuHit;
 import com.heirs.game.ui.SettingsOverlay;
+import com.heirs.game.ui.UiLayout;
+import com.heirs.game.ui.UiSkin;
 
 /**
  * Главное меню (FR-MENU-01..03): «Продолжить» активно только при валидном сохранении,
@@ -21,9 +23,11 @@ public final class MainMenuScreen extends BaseScreen {
     private static final int CONTINUE = 1;
     private static final int SETTINGS = 2;
     private static final int QUIT = 3;
-    private static final float ROW_HEIGHT = 34f;
-    private static final float CONFIRM_SPACING = 40f;
-    private static final float CONFIRM_ROW_HEIGHT = 34f;
+    private static final float BUTTON_WIDTH = 320f;
+    private static final float BUTTON_HEIGHT = 44f;
+    private static final float BUTTON_GAP = 10f;
+    private static final float CONFIRM_BUTTON_WIDTH = 180f;
+    private static final float CONFIRM_BUTTON_HEIGHT = 42f;
     private static final int CONFIRM_YES = 0;
     private static final int CONFIRM_NO = 1;
 
@@ -65,20 +69,66 @@ public final class MainMenuScreen extends BaseScreen {
         float w = uiViewport.getWorldWidth();
         float h = uiViewport.getWorldHeight();
         drawUi(() -> {
-            ctx.titleFont.setColor(Color.WHITE);
-            ctx.titleFont.draw(ctx.batch, "Наследники глубин", 0, h * 0.75f, w, Align.center, false);
+            ctx.ui.background(ctx.batch, w, h);
+            ctx.ui.panel(ctx.batch, w / 2f - 280f, h * 0.70f, 560f, 112f);
+            drawShadowed(ctx.titleFont, "Наследники глубин", h * 0.79f, w, UiSkin.GOLD);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "рогалик о наследниках подземелья",
+                    0, h * 0.73f, w, Align.center, false);
+
+            float panelY = buttonTop(3) - BUTTON_HEIGHT - 24f;
+            ctx.ui.panel(ctx.batch, w / 2f - 200f, panelY, 400f,
+                    buttonTop(0) + 10f - panelY);
             for (int i = 0; i < ITEMS.length; i++) {
                 boolean disabled = i == CONTINUE && !ctx.hasContinue();
-                ctx.font.setColor(disabled ? Color.DARK_GRAY : i == selected ? Color.GOLD : Color.WHITE);
-                String text = (i == selected ? "> " : "") + ITEMS[i];
-                ctx.font.draw(ctx.batch, text, 0, h * 0.5f - i * 34f, w, Align.center, false);
+                UiSkin.ButtonStyle style = disabled ? UiSkin.ButtonStyle.DISABLED
+                        : i == selected ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL;
+                ctx.ui.button(ctx.batch, ctx.font, buttonLeft(),
+                        buttonTop(i) - BUTTON_HEIGHT, BUTTON_WIDTH, BUTTON_HEIGHT,
+                        ITEMS[i], itemIcon(i), style);
             }
             if (ctx.saveMessage != null) {
-                ctx.font.setColor(Color.SALMON);
-                ctx.font.draw(ctx.batch, ctx.saveMessage, 0, 32, w, Align.center, false);
+                ctx.smallFont.setColor(UiSkin.DANGER);
+                ctx.smallFont.draw(ctx.batch, ctx.saveMessage, 0, panelY - 12f, w, Align.center, false);
             }
+            ctx.ui.panel(ctx.batch, w / 2f - 330f, 24f, 660f, 30f);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch,
+                    "Стрелки/мышь — выбор, Enter/ЛКМ — подтвердить",
+                    0, 46f, w, Align.center, false);
             ctx.font.setColor(Color.WHITE);
         });
+    }
+
+    private void drawShadowed(BitmapFont font,
+                              String text, float topY, float width, Color color) {
+        font.setColor(0f, 0f, 0f, 0.65f);
+        font.draw(ctx.batch, text, 2, topY - 2, width, Align.center, false);
+        font.setColor(color);
+        font.draw(ctx.batch, text, 0, topY, width, Align.center, false);
+    }
+
+    private static String itemIcon(int index) {
+        return switch (index) {
+            case NEW_GAME -> "sword";
+            case CONTINUE -> "clock";
+            case SETTINGS -> "gear";
+            default -> "door";
+        };
+    }
+
+    private float buttonLeft() {
+        return uiViewport.getWorldWidth() / 2f - BUTTON_WIDTH / 2f;
+    }
+
+    private float buttonTop(int index) {
+        return uiViewport.getWorldHeight() * 0.55f
+                - index * (BUTTON_HEIGHT + BUTTON_GAP);
+    }
+
+    private boolean buttonContains(int index, float x, float y) {
+        return UiLayout.contains(x, y, buttonLeft(), buttonTop(index) - BUTTON_HEIGHT,
+                BUTTON_WIDTH, BUTTON_HEIGHT);
     }
 
     private void drawConfirmation() {
@@ -86,33 +136,41 @@ public final class MainMenuScreen extends BaseScreen {
         float w = uiViewport.getWorldWidth();
         float h = uiViewport.getWorldHeight();
         drawUi(() -> {
-            ctx.titleFont.setColor(Color.WHITE);
-            ctx.titleFont.draw(ctx.batch, "Начать новую игру?", 0, h * 0.68f, w, Align.center, false);
+            ctx.ui.background(ctx.batch, w, h);
+            ctx.ui.panel(ctx.batch, w / 2f - 300f, h / 2f - 150f, 600f, 300f);
+            drawShadowed(ctx.titleFont, "Начать новую игру?", h * 0.64f, w, Color.WHITE);
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch, "Текущее сохранение будет перезаписано.",
-                    0, h * 0.52f, w, Align.center, false);
-            ctx.font.draw(ctx.batch, "Старый файл сохранится как meta.json.bak.",
-                    0, h * 0.45f, w, Align.center, false);
-            drawConfirmOption(CONFIRM_YES, "Да, начать", h * 0.30f, w);
-            drawConfirmOption(CONFIRM_NO, "Отмена", h * 0.30f - CONFIRM_SPACING, w);
-            ctx.font.setColor(Color.LIGHT_GRAY);
-            ctx.font.draw(ctx.batch, "Enter/ЛКМ — подтвердить, Esc — отмена",
-                    0, h * 0.12f, w, Align.center, false);
+                    0, h * 0.54f, w, Align.center, false);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "Старый файл сохранится как meta.json.bak.",
+                    0, h * 0.49f, w, Align.center, false);
+            drawConfirmButton(CONFIRM_YES, "Да, начать", "check", w / 2f - 200f);
+            drawConfirmButton(CONFIRM_NO, "Отмена", "cross", w / 2f + 20f);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "Enter/ЛКМ — подтвердить, Esc — отмена",
+                    0, h * 0.17f, w, Align.center, false);
         });
     }
 
-    private void drawConfirmOption(int index, String text, float topY, float width) {
-        ctx.font.setColor(index == confirmationChoice ? Color.GOLD : Color.WHITE);
-        String prefix = index == confirmationChoice ? "> " : "  ";
-        ctx.font.draw(ctx.batch, prefix + text, 0, topY, width, Align.center, false);
+    private void drawConfirmButton(int index, String text, String icon, float x) {
+        UiSkin.ButtonStyle style = index == confirmationChoice
+                ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL;
+        ctx.ui.button(ctx.batch, ctx.font, x, confirmButtonY(), CONFIRM_BUTTON_WIDTH,
+                CONFIRM_BUTTON_HEIGHT, text, icon, style);
+    }
+
+    private float confirmButtonY() {
+        return uiViewport.getWorldHeight() / 2f - 70f;
     }
 
     private void drawSettings() {
         clear(0.05f, 0.05f, 0.07f);
         float w = uiViewport.getWorldWidth();
         float h = uiViewport.getWorldHeight();
+        drawUi(() -> ctx.ui.background(ctx.batch, w, h));
         settings.drawBackdrop(ctx.shapes, uiViewport.getCamera().combined, w, h);
-        drawUi(() -> settings.draw(ctx.batch, ctx.font, ctx.titleFont, w, h));
+        drawUi(() -> settings.draw(ctx.batch, ctx.font, ctx.smallFont, ctx.titleFont, w, h));
     }
 
     /** @return true, если произошёл переход на другой экран */
@@ -128,13 +186,12 @@ public final class MainMenuScreen extends BaseScreen {
         }
 
         var mouse = pointerUi();
-        int hovered = MenuHit.rowAt(
-                mouse.x, mouse.y, uiViewport.getWorldWidth(),
-                uiViewport.getWorldHeight() * 0.5f, ROW_HEIGHT, ROW_HEIGHT, ITEMS.length);
-        if (hovered >= 0 && isEnabled(hovered)) {
-            selected = hovered;
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                return activate(hovered);
+        for (int i = 0; i < ITEMS.length; i++) {
+            if (isEnabled(i) && buttonContains(i, mouse.x, mouse.y)) {
+                selected = i;
+                if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                    return activate(i);
+                }
             }
         }
         return false;
@@ -187,10 +244,16 @@ public final class MainMenuScreen extends BaseScreen {
         }
 
         var mouse = pointerUi();
-        float height = uiViewport.getWorldHeight();
-        int hovered = MenuHit.rowAt(
-                mouse.x, mouse.y, uiViewport.getWorldWidth(),
-                height * 0.30f, CONFIRM_SPACING, CONFIRM_ROW_HEIGHT, 2);
+        float width = uiViewport.getWorldWidth();
+        float y = confirmButtonY();
+        int hovered = -1;
+        if (UiLayout.contains(mouse.x, mouse.y,
+                width / 2f - 200f, y, CONFIRM_BUTTON_WIDTH, CONFIRM_BUTTON_HEIGHT)) {
+            hovered = CONFIRM_YES;
+        } else if (UiLayout.contains(mouse.x, mouse.y,
+                width / 2f + 20f, y, CONFIRM_BUTTON_WIDTH, CONFIRM_BUTTON_HEIGHT)) {
+            hovered = CONFIRM_NO;
+        }
         if (hovered >= 0) {
             confirmationChoice = hovered;
             if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
