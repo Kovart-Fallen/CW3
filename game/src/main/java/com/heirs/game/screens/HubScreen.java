@@ -390,13 +390,14 @@ public final class HubScreen extends BaseScreen {
             ctx.ui.panel(ctx.batch, 10f, height - 130f, 440f, 122f);
             String heroClass = heir == null ? "—" : Labels.heroClass(heir.heroClass());
             String ability = heir == null ? "—" : Labels.ability(heir.ability());
+            ctx.ui.slot(ctx.batch, 16f, height - 112f, 54f);
             ctx.ui.icon(ctx.batch,
                     heir == null ? "sword" : switch (heir.heroClass()) {
                         case WARRIOR -> "sword";
                         case ARCHER -> "bow";
                         case MAGE -> "staff";
                     },
-                    20f, height - 106f, 44f);
+                    23f, height - 105f, 40f);
             ctx.font.setColor(Color.WHITE);
             ctx.font.draw(ctx.batch, heir == null ? "Наследник" : heir.name(), 76f, height - 24f);
             ctx.smallFont.setColor(UiSkin.MUTED);

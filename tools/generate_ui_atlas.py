@@ -9,9 +9,16 @@ from pathlib import Path
 WIDTH, HEIGHT = 256, 224
 GOLD = (201, 162, 39, 255)
 GOLD_LIGHT = (240, 208, 96, 255)
-DARK = (8, 10, 18, 255)
-NAVY = (18, 22, 38, 250)
+DARK = (20, 13, 9, 255)
+NAVY = (44, 28, 18, 250)
 STEEL = (150, 165, 200, 255)
+WOOD_DARK = (35, 22, 14, 255)
+WOOD = (52, 33, 20, 255)
+WOOD_LIGHT = (75, 48, 28, 255)
+BRASS_DARK = (92, 66, 28, 255)
+BRASS = (186, 145, 64, 255)
+BRASS_LIGHT = (236, 198, 105, 255)
+MOSS = (92, 122, 66, 255)
 
 
 def cut_corners(draw, x, y, size, color=(0, 0, 0, 0)):
@@ -22,34 +29,45 @@ def cut_corners(draw, x, y, size, color=(0, 0, 0, 0)):
 def make_panel(draw):
     x = y = 0
     draw.rectangle([x, y, x + 23, y + 23], fill=DARK)
-    draw.rectangle([x + 1, y + 1, x + 22, y + 22], fill=GOLD)
-    draw.rectangle([x + 2, y + 2, x + 21, y + 21], fill=NAVY)
-    draw.line([x + 3, y + 3, x + 20, y + 3], fill=(52, 64, 102, 255))
-    draw.line([x + 3, y + 20, x + 20, y + 20], fill=(8, 10, 18, 255))
+    draw.rectangle([x + 1, y + 1, x + 22, y + 22], fill=BRASS_DARK)
+    draw.rectangle([x + 2, y + 2, x + 21, y + 21], fill=WOOD)
+    draw.rectangle([x + 3, y + 3, x + 20, y + 20], fill=(38, 24, 15, 255))
+    draw.line([x + 4, y + 4, x + 19, y + 4], fill=WOOD_LIGHT)
+    draw.line([x + 4, y + 18, x + 19, y + 18], fill=WOOD_DARK)
+    draw.line([x + 4, y + 11, x + 19, y + 11], fill=(46, 29, 18, 255))
+    for rx, ry in ((3, 3), (20, 3), (3, 20), (20, 20)):
+        draw.point((x + rx, y + ry), fill=BRASS_LIGHT)
     cut_corners(draw, x, y, 24)
 
 
-def make_button(draw, x, fill, border, highlight):
+def make_button(draw, x, fill, border, highlight, studs):
     draw.rectangle([x, 0, x + 23, 23], fill=DARK)
     draw.rectangle([x + 1, 1, x + 22, 22], fill=border)
     draw.rectangle([x + 2, 2, x + 21, 21], fill=fill)
     draw.line([x + 3, 3, x + 20, 3], fill=highlight)
-    draw.line([x + 3, 20, x + 20, 20], fill=(8, 10, 18, 255))
+    draw.line([x + 3, 19, x + 20, 19], fill=WOOD_DARK)
+    if studs:
+        for sx in (4, 19):
+            draw.point((x + sx, 5), fill=BRASS_LIGHT)
+            draw.point((x + sx, 18), fill=BRASS_DARK)
     cut_corners(draw, x, 0, 24)
 
 
 def make_slot(draw):
     x, y = 128, 0
     draw.rectangle([x, y, x + 19, y + 19], fill=DARK)
-    draw.rectangle([x + 1, y + 1, x + 18, y + 18], fill=(74, 84, 120, 255))
-    draw.rectangle([x + 2, y + 2, x + 17, y + 17], fill=(10, 13, 24, 255))
-    draw.line([x + 3, y + 3, x + 16, y + 3], fill=(4, 5, 10, 255))
+    draw.rectangle([x + 1, y + 1, x + 18, y + 18], fill=BRASS_DARK)
+    draw.rectangle([x + 2, y + 2, x + 17, y + 17], fill=WOOD_DARK)
+    draw.rectangle([x + 3, y + 3, x + 16, y + 16], fill=(24, 15, 10, 255))
+    draw.line([x + 4, y + 4, x + 15, y + 4], fill=(12, 8, 6, 255))
+    for dx, dy in ((1, 1), (18, 1), (1, 18), (18, 18)):
+        draw.point((x + dx, y + dy), fill=BRASS)
 
 
 def make_bars(draw):
     for x in (152, 164):
         draw.rectangle([x, 0, x + 7, 7], fill=DARK)
-    draw.rectangle([153, 1, 158, 6], fill=(0, 0, 0, 255))
+    draw.rectangle([153, 1, 158, 6], fill=(24, 15, 10, 255))
     for y in range(1, 7):
         shade = 255 - (y - 1) * 16
         draw.line([165, y, 170, y], fill=(shade, shade, shade, 255))
@@ -57,18 +75,22 @@ def make_bars(draw):
 
 def make_background(draw):
     ox, oy = 0, 112
-    draw.rectangle([ox, oy, ox + 95, oy + 95], fill=(12, 14, 24, 255))
-    for row in range(0, 96, 12):
-        offset = 0 if (row // 12) % 2 == 0 else 12
-        for bx in range(-24, 96, 24):
+    draw.rectangle([ox, oy, ox + 95, oy + 95], fill=(28, 18, 11, 255))
+    for row in range(0, 96, 16):
+        offset = 0 if (row // 16) % 2 == 0 else 24
+        for bx in range(-48, 96, 48):
             left = ox + bx + offset
             top = oy + row
-            draw.rectangle([left, top, left + 23, top + 11], fill=(16, 19, 30, 255))
-            draw.line([left, top, left + 23, top], fill=(24, 28, 42, 255))
-            draw.line([left, top + 11, left + 23, top + 11], fill=(8, 10, 18, 255))
-    specks = [(9, 7), (41, 31), (70, 18), (22, 64), (58, 77), (84, 52), (31, 90), (77, 5)]
-    for sx, sy in specks:
-        draw.point((ox + sx, oy + sy), fill=(30, 35, 52, 255))
+            draw.rectangle([left, top, left + 47, top + 15], fill=(36, 23, 14, 255))
+            draw.line([left, top, left + 47, top], fill=(58, 38, 23, 255))
+            draw.line([left, top + 15, left + 47, top + 15], fill=(18, 11, 7, 255))
+            draw.line([left + 8, top + 5, left + 40, top + 5], fill=(45, 29, 17, 255))
+            draw.line([left + 18, top + 10, left + 44, top + 10], fill=(32, 20, 12, 255))
+            draw.point((left + 4, top + 4), fill=BRASS_DARK)
+            draw.point((left + 43, top + 11), fill=BRASS_DARK)
+    moss = [(9, 23), (31, 71), (58, 41), (77, 88), (88, 17), (21, 52)]
+    for mx, my in moss:
+        draw.point((ox + mx, oy + my), fill=MOSS)
 
 
 def icon_heart(d, x, y):
@@ -301,9 +323,9 @@ def main():
     image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     make_panel(draw)
-    make_button(draw, 32, (30, 38, 64, 255), (95, 108, 153, 255), (60, 76, 116, 255))
-    make_button(draw, 64, (44, 55, 92, 255), (232, 196, 74, 255), (255, 224, 120, 255))
-    make_button(draw, 96, (18, 20, 28, 255), (52, 56, 70, 255), (30, 33, 44, 255))
+    make_button(draw, 32, WOOD, BRASS_DARK, WOOD_LIGHT, True)
+    make_button(draw, 64, (72, 46, 27, 255), BRASS_LIGHT, (130, 96, 46, 255), True)
+    make_button(draw, 96, (32, 24, 20, 255), (58, 45, 34, 255), (48, 36, 27, 255), False)
     make_slot(draw)
     make_bars(draw)
     for index, (_, painter) in enumerate(ICONS):

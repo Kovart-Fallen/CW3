@@ -34,6 +34,9 @@ public final class UiSkin implements Disposable {
         "staff", "boots", "shield", "flame", "gear", "door", "clock", "scroll",
         "book", "chest", "key", "talk", "map", "pause", "play", "check",
         "cross", "hourglass", "crown", "gem"};
+    private static final String[] RAVEN_ORDER = {
+        "star", "coin", "skull", "potion", "sword", "bow", "shield", "flame",
+        "gear", "scroll", "book", "chest", "key", "gem", "orb"};
 
     /** Состояние визуальной кнопки. */
     public enum ButtonStyle {
@@ -41,6 +44,8 @@ public final class UiSkin implements Disposable {
     }
 
     private final Texture texture;
+    private final Texture ravenTexture;
+    private final Texture barTexture;
     private final NinePatch panel;
     private final NinePatch normal;
     private final NinePatch hover;
@@ -48,8 +53,10 @@ public final class UiSkin implements Disposable {
     private final NinePatch slot;
     private final NinePatch barBackground;
     private final NinePatch barFill;
+    private final NinePatch runewoodBar;
     private final TextureRegion background;
     private final Map<String, TextureRegion> icons = new LinkedHashMap<>();
+    private final Map<String, TextureRegion> ravenIcons = new LinkedHashMap<>();
 
     public UiSkin() {
         this(Gdx.files.internal(ATLAS));
@@ -71,6 +78,15 @@ public final class UiSkin implements Disposable {
             int row = index / 8;
             icons.put(ICON_ORDER[index], region(column * 16, 32 + row * 16, 16, 16));
         }
+        ravenTexture = new Texture(Gdx.files.internal("ui/raven_icons.png"));
+        ravenTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        for (int index = 0; index < RAVEN_ORDER.length; index++) {
+            ravenIcons.put(RAVEN_ORDER[index],
+                    new TextureRegion(ravenTexture, index * 32, 0, 32, 32));
+        }
+        barTexture = new Texture(Gdx.files.internal("ui/runewood_bar.png"));
+        barTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        runewoodBar = new NinePatch(new TextureRegion(barTexture), 8, 8, 6, 6);
     }
 
     private NinePatch ninePatch(int x, int y, int width, int height, int split) {
@@ -133,8 +149,24 @@ public final class UiSkin implements Disposable {
         slot.draw(batch, x, y, Math.max(10f, size), Math.max(10f, size));
     }
 
-    /** Полоса прогресса: фон + заливка с обрезкой по доле 0..1. */
+    /** Полоса прогресса в стиле Runewood: латунная рамка BDragon + заливка. */
     public void bar(
+            SpriteBatch batch, float x, float y, float width, float height,
+            float fraction, Color fill) {
+        batch.setColor(Color.WHITE);
+        runewoodBar.draw(batch, x, y, width, height);
+        float innerWidth = Math.max(0f, width - 16f);
+        float innerHeight = Math.max(0f, height - 12f);
+        float fillWidth = innerWidth * UiLayout.clamp01(fraction);
+        if (fillWidth > 1f) {
+            batch.setColor(fill);
+            barFill.draw(batch, x + 8f, y + 6f, fillWidth, innerHeight);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    /** Компактная полоса для XP и других узких индикаторов. */
+    public void barSmall(
             SpriteBatch batch, float x, float y, float width, float height,
             float fraction, Color fill) {
         batch.setColor(Color.WHITE);
@@ -148,7 +180,7 @@ public final class UiSkin implements Disposable {
     }
 
     public void icon(SpriteBatch batch, String id, float x, float y, float size) {
-        TextureRegion region = icons.get(id);
+        TextureRegion region = iconRegion(id);
         if (region == null) {
             return;
         }
@@ -158,7 +190,7 @@ public final class UiSkin implements Disposable {
 
     /** Иконка с подкраской (например, приглушённая во время перезарядки). */
     public void icon(SpriteBatch batch, String id, float x, float y, float size, Color tint) {
-        TextureRegion region = icons.get(id);
+        TextureRegion region = iconRegion(id);
         if (region == null) {
             return;
         }
@@ -167,8 +199,15 @@ public final class UiSkin implements Disposable {
         batch.setColor(Color.WHITE);
     }
 
+    private TextureRegion iconRegion(String id) {
+        TextureRegion raven = ravenIcons.get(id);
+        return raven != null ? raven : icons.get(id);
+    }
+
     @Override
     public void dispose() {
         texture.dispose();
+        ravenTexture.dispose();
+        barTexture.dispose();
     }
 }

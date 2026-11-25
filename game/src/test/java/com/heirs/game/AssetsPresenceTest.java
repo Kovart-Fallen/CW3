@@ -38,7 +38,9 @@ class AssetsPresenceTest {
                 "sprites/glow_warm.png",
                 "sprites/glow_cool.png",
                 "sprites/projectiles.png",
-                "ui/ui.png");
+                "ui/ui.png",
+                "ui/raven_icons.png",
+                "ui/runewood_bar.png");
         for (String rel : required) {
             Path p = Path.of("..", "assets").resolve(rel);
             assertTrue(Files.isRegularFile(p), "missing asset: " + rel);
@@ -104,6 +106,19 @@ class AssetsPresenceTest {
         int[] heart = regionPixels(ui, 0, 32, 16, 16);
         int[] skull = regionPixels(ui, 48, 32, 16, 16);
         assertFalse(Arrays.equals(heart, skull), "icons must not repeat");
+
+        BufferedImage raven = ImageIO.read(
+                Path.of("..", "assets", "ui", "raven_icons.png").toFile());
+        assertEquals(480, raven.getWidth());
+        assertEquals(32, raven.getHeight());
+        for (int index = 0; index < 15; index++) {
+            assertFalse(emptyRegion(raven, index * 32, 0, 32, 32), "raven icon " + index);
+        }
+        BufferedImage bar = ImageIO.read(
+                Path.of("..", "assets", "ui", "runewood_bar.png").toFile());
+        assertEquals(48, bar.getWidth());
+        assertEquals(22, bar.getHeight());
+        assertFalse(emptyRegion(bar, 0, 0, 48, 22), "runewood bar");
     }
 
     private static boolean emptyRegion(
