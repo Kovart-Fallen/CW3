@@ -457,14 +457,15 @@ public final class DungeonScreen extends BaseScreen {
         ctx.shapes.begin(ShapeType.Line);
 
         ctx.shapes.setColor(Color.CYAN);
-        drawCellBox(dungeon.heroX(), dungeon.heroY());
+        drawHitbox(dungeon.heroX(), dungeon.heroY());
         ctx.shapes.circle(heroPixelX, heroPixelY,
                 RealtimeDungeon.BODY_RADIUS * TILE, 24);
 
         ctx.shapes.setColor(Color.LIME);
         if (run.hero().heroClass() == HeroClass.WARRIOR) {
             ctx.shapes.circle(heroPixelX, heroPixelY,
-                    RealtimeDungeon.HERO_ATTACK_RANGE * TILE, 32);
+                    (RealtimeDungeon.HERO_ATTACK_RANGE + RealtimeDungeon.HITBOX_HALF_SIZE) * TILE,
+                    32);
         }
 
         Vector2 aim = new Vector2(Gdx.input.getX(), Gdx.input.getY());
@@ -483,10 +484,12 @@ public final class DungeonScreen extends BaseScreen {
                 case SKELETON -> Color.ORANGE;
                 case GOBLIN -> Color.GREEN;
             });
-            drawCellBox(dungeon.enemyX(enemy), dungeon.enemyY(enemy));
+            drawHitbox(dungeon.enemyX(enemy), dungeon.enemyY(enemy));
             ctx.shapes.circle(x, y, RealtimeDungeon.BODY_RADIUS * TILE, 20);
             ctx.shapes.setColor(new Color(1f, 0.4f, 0.2f, 0.6f));
-            ctx.shapes.circle(x, y, dungeon.enemyAttackRange(enemy) * TILE, 32);
+            ctx.shapes.circle(x, y,
+                    (dungeon.enemyAttackRange(enemy) + RealtimeDungeon.HITBOX_HALF_SIZE) * TILE,
+                    32);
         }
 
         ctx.shapes.setColor(Color.YELLOW);
@@ -498,10 +501,12 @@ public final class DungeonScreen extends BaseScreen {
         ctx.shapes.end();
     }
 
-    private void drawCellBox(float tileX, float tileY) {
-        int cellX = (int) Math.floor(tileX);
-        int cellY = (int) Math.floor(tileY);
-        ctx.shapes.rect(cellX * TILE, (MAP_TILES_H - 1 - cellY) * TILE, TILE, TILE);
+    /** Квадратный боевой хитбокс спрайта: 1 клетка вокруг непрерывной позиции. */
+    private void drawHitbox(float tileX, float tileY) {
+        float centerX = tileX * TILE;
+        float centerY = (MAP_TILES_H - tileY) * TILE;
+        float half = RealtimeDungeon.HITBOX_HALF_SIZE * TILE;
+        ctx.shapes.rect(centerX - half, centerY - half, half * 2f, half * 2f);
     }
 
     private void drawHud() {

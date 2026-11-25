@@ -36,6 +36,8 @@ public final class RealtimeDungeon {
     public static final float HERO_SPEED = 3.4f;
     public static final float ENEMY_SPEED = 1.55f;
     public static final float BODY_RADIUS = 0.28f;
+    /** Половина стороны спрайтового хитбокса: тело персонажа занимает 1 клетку (16×16). */
+    public static final float HITBOX_HALF_SIZE = 0.5f;
     public static final float HERO_ATTACK_RANGE = 1.35f;
     public static final float HERO_ATTACK_COOLDOWN = 0.45f;
     public static final float ARCHER_ATTACK_COOLDOWN = 0.55f;
@@ -311,7 +313,9 @@ public final class RealtimeDungeon {
             float dx = position.x - heroX;
             float dy = position.y - heroY;
             float distance = (float) Math.hypot(dx, dy);
-            if (distance > HERO_ATTACK_RANGE || distance < 1e-5f) {
+            if (distance < 1e-5f
+                    || distanceToHitbox(heroX, heroY, position.x, position.y)
+                            > HERO_ATTACK_RANGE) {
                 continue;
             }
             float dot = (dx * nx + dy * ny) / distance;
@@ -461,9 +465,8 @@ public final class RealtimeDungeon {
                 enemyAttackTimers.remove(enemy.id());
             }
             Position position = position(enemy);
-            float distance = distance(heroX, heroY, position.x, position.y);
             float range = attackRange(enemy.type());
-            if (distance <= range
+            if (distanceToHitbox(position.x, position.y, heroX, heroY) <= range
                     && lineOfSight(position.x, position.y, heroX, heroY)) {
                 float cooldown = enemyCooldowns.getOrDefault(enemy.id(), 0f) - delta;
                 if (cooldown <= 0f) {
@@ -531,7 +534,8 @@ public final class RealtimeDungeon {
         position.x = moved.x;
         position.y = moved.y;
         enemy.moveTo(new Point((int) Math.floor(position.x), (int) Math.floor(position.y)));
-        if (distance(position.x, position.y, heroX, heroY) <= ENEMY_ATTACK_RANGE + 0.2f) {
+        if (distanceToHitbox(position.x, position.y, heroX, heroY)
+                <= ENEMY_ATTACK_RANGE) {
             attackHero(enemy);
         }
     }
@@ -574,7 +578,7 @@ public final class RealtimeDungeon {
                 continue;
             }
             if (projectile.ownerId() == Hero.ID) {
-                Enemy hit = enemyAt(projectile.x(), projectile.y(), projectile.radius() + BODY_RADIUS);
+                Enemy hit = enemyAt(projectile.x(), projectile.y(), projectile.radius());
                 if (hit != null) {
                     if (projectile.aoeRadius() > 0f) {
                         explodeHeroProjectile(projectile);
@@ -583,8 +587,8 @@ public final class RealtimeDungeon {
                     }
                     iterator.remove();
                 }
-            } else if (distance(projectile.x(), projectile.y(), heroX, heroY)
-                    <= projectile.radius() + BODY_RADIUS) {
+            } else if (hitsHitbox(projectile.x(), projectile.y(), projectile.radius(),
+                    heroX, heroY)) {
                 damageHero(projectile.ownerId(), projectile.damage());
                 iterator.remove();
             }
@@ -594,8 +598,8 @@ public final class RealtimeDungeon {
     private void explodeHeroProjectile(Projectile projectile) {
         for (Enemy enemy : List.copyOf(state.enemies())) {
             Position position = position(enemy);
-            if (distance(projectile.x(), projectile.y(), position.x, position.y)
-                    <= projectile.aoeRadius()) {
+            if (hitsHitbox(projectile.x(), projectile.y(), projectile.aoeRadius(),
+                    position.x, position.y)) {
                 damageEnemy(enemy, projectile.damage());
             }
         }
@@ -607,7 +611,7 @@ public final class RealtimeDungeon {
                 continue;
             }
             Position position = position(enemy);
-            if (distance(x, y, position.x, position.y) <= radius) {
+            if (hitsHitbox(x, y, radius, position.x, position.y)) {
                 return enemy;
             }
         }
@@ -701,6 +705,21 @@ public final class RealtimeDungeon {
 
     private static float distance(float x1, float y1, float x2, float y2) {
         return (float) Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    /**
+     * Расстояние от точки до квадратного хитбокса тела с центром в непрерывной
+     * позиции спрайта. Внутри тела и на его границе расстояние равно нулю.
+     */
+    static float distanceToHitbox(float x, float y, float centerX, float centerY) {
+        float dx = Math.max(0f, Math.abs(x - centerX) - HITBOX_HALF_SIZE);
+        float dy = Math.max(0f, Math.abs(y - centerY) - HITBOX_HALF_SIZE);
+        return (float) Math.hypot(dx, dy);
+    }
+
+    /** Пересекается ли круг (x, y, radius) с квадратным хитбоксом тела. */
+    static boolean hitsHitbox(float x, float y, float radius, float centerX, float centerY) {
+        return distanceToHitbox(x, y, centerX, centerY) <= radius;
     }
 
     /** Проверка прямой видимости по сетке; стены блокируют атаки и выстрелы. */
