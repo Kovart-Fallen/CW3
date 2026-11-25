@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.utils.Align;
 import com.heirs.core.dialogue.DialogueChoice;
 import com.heirs.core.dialogue.DialogueSession;
 import com.heirs.core.dialogue.DialogueTree;
@@ -23,6 +24,8 @@ import com.heirs.game.hub.FreeMovement;
 import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.GameAssets;
 import com.heirs.game.ui.Labels;
+import com.heirs.game.ui.UiLayout;
+import com.heirs.game.ui.UiSkin;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -233,10 +236,22 @@ public final class HubScreen extends BaseScreen {
         }
         List<DialogueChoice> choices = dialogue.availableChoices();
         if (choices.isEmpty()) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+                    || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
                 dialogue = null;
             }
             return;
+        }
+        float width = uiViewport.getWorldWidth();
+        var mouse = pointerUi();
+        for (int i = 0; i < choices.size(); i++) {
+            if (UiLayout.contains(mouse.x, mouse.y, 40f, choiceY(i), width - 80f, 26f)) {
+                dialogueIndex = i;
+                if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                    chooseDialogue(i);
+                    return;
+                }
+            }
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
             dialogueIndex = (dialogueIndex + choices.size() - 1) % choices.size();
@@ -246,16 +261,12 @@ public final class HubScreen extends BaseScreen {
         }
         for (int i = 0; i < 9 && i < choices.size(); i++) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
-                dialogue.choose(i);
-                ctx.save();
-                dialogueIndex = 0;
+                chooseDialogue(i);
                 return;
             }
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            dialogue.choose(dialogueIndex);
-            ctx.save();
-            dialogueIndex = 0;
+            chooseDialogue(dialogueIndex);
         }
     }
 
@@ -371,61 +382,113 @@ public final class HubScreen extends BaseScreen {
     private void drawHud() {
         var meta = ctx.session.meta();
         var heir = meta.heir();
+        float width = uiViewport.getWorldWidth();
+        float height = uiViewport.getWorldHeight();
         drawUi(() -> {
+            ctx.ui.panel(ctx.batch, 10f, height - 130f, 440f, 122f);
+            String heroClass = heir == null ? "—" : Labels.heroClass(heir.heroClass());
+            String ability = heir == null ? "—" : Labels.ability(heir.ability());
+            ctx.ui.icon(ctx.batch,
+                    heir == null ? "sword" : switch (heir.heroClass()) {
+                        case WARRIOR -> "sword";
+                        case ARCHER -> "bow";
+                        case MAGE -> "staff";
+                    },
+                    20f, height - 106f, 44f);
             ctx.font.setColor(Color.WHITE);
-            String who = heir == null ? "—" : heir.name() + " (" + Labels.heroClass(heir.heroClass())
-                    + ", " + Labels.ability(heir.ability())
-                    + ", " + Labels.trait(heir.trait()) + ")";
-            ctx.font.draw(ctx.batch, "Наследник: " + who, 12, uiViewport.getWorldHeight() - 14);
-            ctx.font.draw(ctx.batch, "Поколение: " + meta.generation() + "   Казна: " + meta.gold()
-                    + "   Лучшая глубина: " + meta.bestDepth(), 12, uiViewport.getWorldHeight() - 44);
+            ctx.font.draw(ctx.batch, heir == null ? "Наследник" : heir.name(), 76f, height - 24f);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, heroClass + " · " + ability, 76f, height - 46f);
+            ctx.smallFont.draw(ctx.batch,
+                    "Черта: " + (heir == null ? "—" : Labels.trait(heir.trait())),
+                    76f, height - 64f);
+            drawMeta("coin", String.valueOf(meta.gold()), 76f, height - 96f);
+            drawMeta("gem", "поколение " + meta.generation(), 178f, height - 96f);
+            drawMeta("stairs", "глубина " + meta.bestDepth(), 330f, height - 96f);
 
             String zone = world.zoneAt(movement.cell()).map(HubZone::name).orElse("Хаб");
-            ctx.font.setColor(Color.GOLD);
-            ctx.font.draw(ctx.batch, "Зона: " + zone, 12, uiViewport.getWorldHeight() - 74);
+            ctx.ui.panel(ctx.batch, width - 340f, height - 54f, 330f, 40f);
+            ctx.font.setColor(UiSkin.GOLD);
+            ctx.font.draw(ctx.batch, zone, width - 340f, height - 27f, 330f, Align.center, false);
 
-            ctx.font.setColor(Color.WHITE);
-            ctx.font.draw(ctx.batch,
-                    "Стрелки/WASD — движение (удерживайте), E — диалог, Esc — меню", 12, 28);
             nearbyNpc().ifPresent(npcId -> {
-                ctx.font.setColor(NPC_HINT);
-                ctx.font.draw(ctx.batch, "E — поговорить: " + NPC_NAMES.getOrDefault(npcId, npcId),
-                        12, 82);
+                ctx.ui.panel(ctx.batch, width / 2f - 180f, 42f, 360f, 34f);
+                ctx.smallFont.setColor(NPC_HINT);
+                ctx.smallFont.draw(ctx.batch,
+                        "E — поговорить: " + NPC_NAMES.getOrDefault(npcId, npcId),
+                        0, 65f, width, Align.center, false);
             });
             if (notice != null) {
-                ctx.font.setColor(Color.SALMON);
-                ctx.font.draw(ctx.batch, notice, 12, 110);
+                ctx.ui.panel(ctx.batch, width / 2f - 230f, 84f, 460f, 32f);
+                ctx.smallFont.setColor(UiSkin.DANGER);
+                ctx.smallFont.draw(ctx.batch, notice, 0, 106f, width, Align.center, false);
             }
+
+            ctx.ui.panel(ctx.batch, 10f, 8f, width - 20f, 24f);
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch,
+                    "WASD/стрелки — движение · E — диалог · Esc — меню",
+                    0, 25f, width, Align.center, false);
             ctx.font.setColor(Color.WHITE);
         });
     }
 
+    private void drawMeta(String icon, String value, float x, float topY) {
+        ctx.ui.icon(ctx.batch, icon, x, topY - 17f, 18f);
+        ctx.smallFont.setColor(UiSkin.MUTED);
+        ctx.smallFont.draw(ctx.batch, value, x + 23f, topY);
+    }
+
     private void drawDialogue() {
         float width = uiViewport.getWorldWidth();
+        float height = uiViewport.getWorldHeight();
         ctx.shapes.setProjectionMatrix(uiViewport.getCamera().combined);
         ctx.shapes.begin(ShapeType.Filled);
-        ctx.shapes.setColor(0f, 0f, 0f, 0.85f);
-        ctx.shapes.rect(20, 20, width - 40, 150);
+        ctx.shapes.setColor(0f, 0f, 0f, 0.55f);
+        ctx.shapes.rect(0, 0, width, height);
         ctx.shapes.end();
 
         var node = dialogue.currentNode();
+        float panelY = 20f;
+        float panelHeight = 220f;
         drawUi(() -> {
-            ctx.font.setColor(Color.WHITE);
+            ctx.ui.panel(ctx.batch, 20f, panelY, width - 40f, panelHeight);
+            ctx.ui.icon(ctx.batch, "talk", 34f, panelY + panelHeight - 66f, 48f);
             if (node.isPresent()) {
-                ctx.font.draw(ctx.batch, node.get().speaker(), 32, 150);
-                ctx.font.draw(ctx.batch, dialogue.text(), 32, 126);
+                ctx.font.setColor(UiSkin.GOLD);
+                ctx.font.draw(ctx.batch, node.get().speaker(), 94f, panelY + panelHeight - 28f);
+                ctx.font.setColor(Color.WHITE);
+                ctx.font.draw(ctx.batch, dialogue.text(), 34f, panelY + panelHeight - 58f,
+                        width - 68f, Align.left, true);
             }
             List<String> choices = dialogue.availableChoiceTexts();
             if (choices.isEmpty()) {
-                ctx.font.draw(ctx.batch, "Enter — закрыть", 32, 46);
+                ctx.smallFont.setColor(UiSkin.MUTED);
+                ctx.smallFont.draw(ctx.batch, "Enter/ЛКМ — закрыть",
+                        0, panelY + 22f, width, Align.center, false);
                 return;
             }
             for (int i = 0; i < choices.size(); i++) {
-                String prefix = i == dialogueIndex ? "> " : "  ";
-                ctx.font.setColor(i == dialogueIndex ? Color.GOLD : Color.WHITE);
-                ctx.font.draw(ctx.batch, prefix + (i + 1) + ". " + choices.get(i), 32, 100 - i * 20);
+                boolean active = i == dialogueIndex;
+                ctx.ui.button(ctx.batch, ctx.font, 40f, choiceY(i), width - 80f, 26f,
+                        (i + 1) + ". " + choices.get(i), null,
+                        active ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
             }
+            ctx.smallFont.setColor(UiSkin.MUTED);
+            ctx.smallFont.draw(ctx.batch, "Esc — закрыть · цифры или мышь — выбрать",
+                    0, panelY + 22f, width, Align.center, false);
+            ctx.font.setColor(Color.WHITE);
         });
+    }
+
+    private float choiceY(int index) {
+        return 20f + 120f - index * 30f;
+    }
+
+    private void chooseDialogue(int index) {
+        dialogue.choose(index);
+        ctx.save();
+        dialogueIndex = 0;
     }
 
     private void renderError() {

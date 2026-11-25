@@ -59,9 +59,15 @@ public final class SettingsOverlay {
             selected = (selected + 1) % ITEMS;
         }
 
-        float rowHeight = height * 0.08f;
-        int hovered = MenuHit.rowAt(
-                mouseX, mouseY, width, height * 0.60f, rowHeight, rowHeight, ITEMS);
+        float rowHeight = 40f;
+        float rowX = width / 2f - 220f;
+        int hovered = -1;
+        for (int i = 0; i < ITEMS; i++) {
+            float top = height * (0.60f - i * 0.08f);
+            if (UiLayout.contains(mouseX, mouseY, rowX, top - 36f, 440f, rowHeight)) {
+                hovered = i;
+            }
+        }
         if (hovered >= 0) {
             selected = hovered;
         }
@@ -103,32 +109,41 @@ public final class SettingsOverlay {
     }
 
     public void draw(
-            SpriteBatch batch, BitmapFont font, BitmapFont title,
+            SpriteBatch batch, BitmapFont font, BitmapFont smallFont, BitmapFont title,
             float width, float height) {
+        ctx.ui.panel(batch, width / 2f - 250f, height * 0.24f, 500f, height * 0.58f);
         title.setColor(Color.WHITE);
-        title.draw(batch, "Настройки", 0, height * 0.78f, width, Align.center, false);
+        title.draw(batch, "Настройки", 0, height * 0.74f, width, Align.center, false);
 
-        font.setColor(selected == FULLSCREEN ? Color.GOLD : Color.WHITE);
-        font.draw(batch,
-                (selected == FULLSCREEN ? "> " : "  ") + "Полный экран: "
-                        + (ctx.settings.fullscreen() ? "Вкл" : "Выкл"),
-                0, height * 0.60f, width, Align.center, false);
+        drawRow(batch, font, width, height * 0.60f, "gear", "Полный экран",
+                ctx.settings.fullscreen() ? "Вкл" : "Выкл", selected == FULLSCREEN);
+        drawRow(batch, font, width, height * 0.52f, "map", "Дистанция камеры",
+                Math.round(ctx.settings.cameraZoom() * 100f) + "%", selected == CAMERA);
+        drawRow(batch, font, width, height * 0.44f, "door", "Назад", null, selected == BACK);
 
-        font.setColor(selected == CAMERA ? Color.GOLD : Color.WHITE);
-        font.draw(batch,
-                (selected == CAMERA ? "> " : "  ") + "Дистанция камеры: "
-                        + Math.round(ctx.settings.cameraZoom() * 100f) + "%",
-                0, height * 0.52f, width, Align.center, false);
+        smallFont.setColor(UiSkin.MUTED);
+        smallFont.draw(batch,
+                "Стрелки/мышь — выбор · Enter/ЛКМ — изменить/сброс",
+                0, height * 0.30f, width, Align.center, false);
+        smallFont.draw(batch,
+                "Esc — назад · колесо мыши в подземелье — камера",
+                0, height * 0.265f, width, Align.center, false);
+        font.setColor(Color.WHITE);
+    }
 
-        font.setColor(selected == BACK ? Color.GOLD : Color.WHITE);
-        font.draw(batch, (selected == BACK ? "> " : "  ") + "Назад",
-                0, height * 0.44f, width, Align.center, false);
-
-        font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch,
-                "Стрелки или мышь — выбор, влево/вправо — изменить, Enter/ЛКМ — переключить/сброс, Esc — назад\n"
-                        + "колесо мыши в подземелье — приблизить/отдалить камеру",
-                0, height * 0.20f, width, Align.center, false);
+    private void drawRow(
+            SpriteBatch batch, BitmapFont font, float width, float topY,
+            String icon, String label, String value, boolean active) {
+        float x = width / 2f - 220f;
+        float y = topY - 36f;
+        ctx.ui.button(batch, x, y, 440f, 40f,
+                active ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
+        ctx.ui.icon(batch, icon, x + 12f, y + 10f, 20f);
+        font.setColor(active ? UiSkin.GOLD : Color.WHITE);
+        font.draw(batch, label, x + 44f, y + 27f);
+        if (value != null) {
+            font.draw(batch, value, x, y + 27f, 428f, Align.right, false);
+        }
         font.setColor(Color.WHITE);
     }
 }

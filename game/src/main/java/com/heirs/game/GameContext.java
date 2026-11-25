@@ -16,6 +16,7 @@ import com.heirs.core.save.SaveException;
 import com.heirs.core.save.SaveRepository;
 import com.heirs.core.session.GameSession;
 import com.heirs.game.ui.FontFactory;
+import com.heirs.game.ui.UiSkin;
 import com.heirs.game.settings.GameSettings;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,7 +37,9 @@ public final class GameContext {
     public final SpriteBatch batch = new SpriteBatch();
     public final ShapeRenderer shapes = new ShapeRenderer();
     public final BitmapFont font = FontFactory.create("fonts/DejaVuSans.ttf", 18);
+    public final BitmapFont smallFont = FontFactory.create("fonts/DejaVuSans.ttf", 14);
     public final BitmapFont titleFont = FontFactory.create("fonts/DejaVuSans.ttf", 40);
+    public final UiSkin ui = new UiSkin();
 
     /** Мета-сессия; null, пока не начата новая игра или не загружено сохранение. */
     public GameSession session;
@@ -121,6 +124,8 @@ public final class GameContext {
         batch.dispose();
         shapes.dispose();
         font.dispose();
+        smallFont.dispose();
         titleFont.dispose();
+        ui.dispose();
     }
 }
