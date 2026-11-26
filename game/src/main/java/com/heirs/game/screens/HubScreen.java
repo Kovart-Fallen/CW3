@@ -46,6 +46,10 @@ public final class HubScreen extends BaseScreen {
     private static final float MOVE_SPEED = 4.0f;
     private static final float ACTOR_FEET_OFFSET = 8f;
     private static final float NPC_DRAW_SIZE = 24f;
+    private static final float DIALOGUE_PANEL_Y = 20f;
+    private static final float DIALOGUE_PANEL_HEIGHT = 240f;
+    private static final float CHOICE_HEIGHT = 30f;
+    private static final float CHOICE_GAP = 8f;
     private static final Color NPC_HINT = Color.valueOf("9be36b");
 
     private static final Map<String, String> NPC_NAMES = Map.of(
@@ -246,8 +250,11 @@ public final class HubScreen extends BaseScreen {
         }
         float width = uiViewport.getWorldWidth();
         var mouse = pointerUi();
+        float choicesX = choiceX(width);
+        float choicesWidth = choiceWidth(width);
         for (int i = 0; i < choices.size(); i++) {
-            if (UiLayout.contains(mouse.x, mouse.y, 40f, choiceY(i), width - 80f, 26f)) {
+            if (UiLayout.contains(mouse.x, mouse.y, choicesX, choiceY(i),
+                    choicesWidth, CHOICE_HEIGHT)) {
                 dialogueIndex = i;
                 if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
                     chooseDialogue(i);
@@ -414,24 +421,28 @@ public final class HubScreen extends BaseScreen {
             ctx.font.setColor(UiSkin.GOLD);
             ctx.font.draw(ctx.batch, zone, width - 340f, height - 27f, 330f, Align.center, false);
 
-            nearbyNpc().ifPresent(npcId -> {
-                ctx.ui.panel(ctx.batch, width / 2f - 180f, 42f, 360f, 34f);
-                ctx.smallFont.setColor(NPC_HINT);
-                ctx.smallFont.draw(ctx.batch,
-                        "E — поговорить: " + NPC_NAMES.getOrDefault(npcId, npcId),
-                        0, 65f, width, Align.center, false);
-            });
+            if (dialogue == null) {
+                nearbyNpc().ifPresent(npcId -> {
+                    ctx.ui.panel(ctx.batch, width / 2f - 180f, 42f, 360f, 34f);
+                    ctx.smallFont.setColor(NPC_HINT);
+                    ctx.smallFont.draw(ctx.batch,
+                            "E — поговорить: " + NPC_NAMES.getOrDefault(npcId, npcId),
+                            0, 65f, width, Align.center, false);
+                });
+            }
             if (notice != null) {
                 ctx.ui.panel(ctx.batch, width / 2f - 230f, 84f, 460f, 32f);
                 ctx.smallFont.setColor(UiSkin.DANGER);
                 ctx.smallFont.draw(ctx.batch, notice, 0, 106f, width, Align.center, false);
             }
 
-            ctx.ui.panel(ctx.batch, 10f, 8f, width - 20f, 24f);
-            ctx.smallFont.setColor(UiSkin.MUTED);
-            ctx.smallFont.draw(ctx.batch,
-                    "WASD/стрелки — движение · E — диалог · Esc — меню",
-                    0, 25f, width, Align.center, false);
+            if (dialogue == null) {
+                ctx.ui.panel(ctx.batch, 10f, 8f, width - 20f, 24f);
+                ctx.smallFont.setColor(UiSkin.MUTED);
+                ctx.smallFont.draw(ctx.batch,
+                        "WASD/стрелки — движение · E — диалог · Esc — меню",
+                        0, 25f, width, Align.center, false);
+            }
             ctx.font.setColor(Color.WHITE);
         });
     }
@@ -445,29 +456,33 @@ public final class HubScreen extends BaseScreen {
     private void drawDialogue() {
         float width = uiViewport.getWorldWidth();
         var node = dialogue.currentNode();
-        float panelY = 20f;
-        float panelHeight = 220f;
-        float portraitSize = 72f;
-        float portraitX = 36f;
+        float panelY = DIALOGUE_PANEL_Y;
+        float panelHeight = DIALOGUE_PANEL_HEIGHT;
+        float portraitSize = dialoguePortraitSize(width);
+        float portraitX = 34f;
         float portraitY = panelY + panelHeight - portraitSize - 18f;
-        float textX = portraitX + portraitSize + 18f;
+        float textX = dialogueTextX(width);
+        float choicesX = choiceX(width);
+        float choicesWidth = choiceWidth(width);
+        float textWidth = choicesX - textX - 24f;
         drawUi(() -> {
             ctx.ui.panel(ctx.batch, 20f, panelY, width - 40f, panelHeight);
             ctx.ui.slot(ctx.batch, portraitX, portraitY, portraitSize);
             TextureRegion portrait = activeNpcId == null ? null : npcRegions.get(activeNpcId);
             if (portrait != null) {
                 ctx.batch.setColor(Color.WHITE);
-                ctx.batch.draw(portrait, portraitX + 8f, portraitY + 8f,
-                        portraitSize - 16f, portraitSize - 16f);
+                ctx.batch.draw(portrait, portraitX + 10f, portraitY + 10f,
+                        portraitSize - 20f, portraitSize - 20f);
             } else {
-                ctx.ui.icon(ctx.batch, "talk", portraitX + 14f, portraitY + 14f, 44f);
+                ctx.ui.icon(ctx.batch, "talk", portraitX + 16f, portraitY + 16f,
+                        portraitSize - 32f);
             }
             if (node.isPresent()) {
                 ctx.font.setColor(UiSkin.GOLD);
                 ctx.font.draw(ctx.batch, node.get().speaker(), textX, panelY + panelHeight - 28f);
                 ctx.font.setColor(Color.WHITE);
                 ctx.font.draw(ctx.batch, dialogue.text(), textX, panelY + panelHeight - 58f,
-                        width - textX - 34f, Align.left, true);
+                        textWidth, Align.left, true);
             }
             List<String> choices = dialogue.availableChoiceTexts();
             if (choices.isEmpty()) {
@@ -478,7 +493,8 @@ public final class HubScreen extends BaseScreen {
             }
             for (int i = 0; i < choices.size(); i++) {
                 boolean active = i == dialogueIndex;
-                ctx.ui.button(ctx.batch, ctx.font, 40f, choiceY(i), width - 80f, 26f,
+                ctx.ui.button(ctx.batch, ctx.font, choicesX, choiceY(i),
+                        choicesWidth, CHOICE_HEIGHT,
                         (i + 1) + ". " + choices.get(i), null,
                         active ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
             }
@@ -489,13 +505,34 @@ public final class HubScreen extends BaseScreen {
         });
     }
 
-    private void closeDialogue() {
-        dialogue = null;
-        activeNpcId = null;
+    private static float dialoguePortraitSize(float width) {
+        return Math.min(112f, Math.max(76f, width * 0.09f));
+    }
+
+    private static float dialogueTextX(float width) {
+        return 34f + dialoguePortraitSize(width) + 20f;
+    }
+
+    private static float choiceWidth(float width) {
+        return Math.min(560f, Math.max(280f, (width - 40f) * 0.40f));
+    }
+
+    private static float choiceX(float width) {
+        return width - 44f - choiceWidth(width);
+    }
+
+    private static float choiceTop(int index) {
+        return DIALOGUE_PANEL_Y + DIALOGUE_PANEL_HEIGHT - 28f
+                - index * (CHOICE_HEIGHT + CHOICE_GAP);
     }
 
     private float choiceY(int index) {
-        return 20f + 120f - index * 30f;
+        return choiceTop(index) - CHOICE_HEIGHT;
+    }
+
+    private void closeDialogue() {
+        dialogue = null;
+        activeNpcId = null;
     }
 
     private void chooseDialogue(int index) {
