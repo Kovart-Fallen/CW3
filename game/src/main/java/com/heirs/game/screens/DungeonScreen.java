@@ -49,7 +49,7 @@ public final class DungeonScreen extends BaseScreen {
     private static final float JOURNAL_HEIGHT = 144f;
     private static final float JOURNAL_BOTTOM = 38f;
     private static final float JOURNAL_TAB_VISIBLE = 30f;
-    private static final float JOURNAL_TAB_HEIGHT = 104f;
+    private static final float JOURNAL_ANIMATION = 0.22f;
 
     private final RunState run;
     private final RealtimeDungeon dungeon;
@@ -85,6 +85,7 @@ public final class DungeonScreen extends BaseScreen {
     private int pauseSelection;
     private boolean debugHitboxes;
     private boolean journalOpen = true;
+    private float journalProgress = 1f;
 
     public DungeonScreen(HeirsGame game) {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
@@ -155,6 +156,7 @@ public final class DungeonScreen extends BaseScreen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             debugHitboxes = !debugHitboxes;
         }
+        updateJournalAnimation(delta);
         if (paused) {
             if (settings.isOpen()) {
                 var mouse = pointerUi();
@@ -681,40 +683,48 @@ public final class DungeonScreen extends BaseScreen {
     }
 
     private void drawLogPanel(float width, float height) {
-        if (!journalOpen) {
-            drawJournalTab(width, height);
+        float x = journalX(width);
+        float slide = journalSlide();
+        float left = Math.max(0f, x);
+        float right = Math.min(width, x + JOURNAL_WIDTH);
+        boolean hovered = UiLayout.contains(pointerUi().x, pointerUi().y,
+                left, JOURNAL_BOTTOM, right - left, JOURNAL_HEIGHT);
+        if (slide < 0.5f) {
+            ctx.ui.button(ctx.batch, x, JOURNAL_BOTTOM, JOURNAL_WIDTH, JOURNAL_HEIGHT,
+                    hovered ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
+            ctx.ui.icon(ctx.batch, "scroll", x + 4f,
+                    JOURNAL_BOTTOM + JOURNAL_HEIGHT - 40f, 22f);
+            ctx.smallFont.setColor(hovered ? UiSkin.GOLD : Color.WHITE);
+            ctx.smallFont.draw(ctx.batch, "Ж", x, JOURNAL_BOTTOM + 60f,
+                    JOURNAL_TAB_VISIBLE, Align.center, false);
+        } else {
+            ctx.ui.panel(ctx.batch, x, JOURNAL_BOTTOM, JOURNAL_WIDTH, JOURNAL_HEIGHT);
+        }
+
+        float alpha = Math.max(0f, Math.min(1f, (slide - 0.35f) / 0.65f));
+        if (alpha <= 0f) {
             return;
         }
-        float x = width - JOURNAL_WIDTH - 12f;
-        float y = JOURNAL_BOTTOM;
-        ctx.ui.panel(ctx.batch, x, y, JOURNAL_WIDTH, JOURNAL_HEIGHT);
-        ctx.smallFont.setColor(UiSkin.GOLD);
-        ctx.smallFont.draw(ctx.batch, "Журнал", x + 12f, y + 134f);
-        ctx.smallFont.setColor(UiSkin.MUTED);
-        ctx.smallFont.draw(ctx.batch, "J / ЛКМ — свернуть", x, y + 134f, JOURNAL_WIDTH - 12f,
-                Align.right, false);
+        ctx.smallFont.setColor(UiSkin.GOLD.r, UiSkin.GOLD.g, UiSkin.GOLD.b, alpha);
+        ctx.smallFont.draw(ctx.batch, "Журнал", x + 12f, JOURNAL_BOTTOM + 134f);
+        ctx.smallFont.setColor(UiSkin.MUTED.r, UiSkin.MUTED.g, UiSkin.MUTED.b, alpha);
+        ctx.smallFont.draw(ctx.batch, "J / ЛКМ — свернуть", x, JOURNAL_BOTTOM + 134f,
+                JOURNAL_WIDTH - 12f, Align.right, false);
         List<String> lines = log.lines();
         if (lines.isEmpty()) {
-            ctx.smallFont.setColor(UiSkin.MUTED);
-            ctx.smallFont.draw(ctx.batch, "Пока тихо", x + 12f, y + 112f);
+            ctx.smallFont.draw(ctx.batch, "Пока тихо", x + 12f, JOURNAL_BOTTOM + 112f);
             return;
         }
         for (int i = 0; i < lines.size(); i++) {
-            ctx.smallFont.setColor(i == lines.size() - 1 ? Color.WHITE : UiSkin.MUTED);
-            ctx.smallFont.draw(ctx.batch, lines.get(i), x + 12f, y + 112f - i * 18f);
+            if (i == lines.size() - 1) {
+                ctx.smallFont.setColor(1f, 1f, 1f, alpha);
+            } else {
+                ctx.smallFont.setColor(UiSkin.MUTED.r, UiSkin.MUTED.g, UiSkin.MUTED.b, alpha);
+            }
+            ctx.smallFont.draw(ctx.batch, lines.get(i), x + 12f,
+                    JOURNAL_BOTTOM + 112f - i * 18f);
         }
-    }
-
-    private void drawJournalTab(float width, float height) {
-        float y = journalTabY(height);
-        float x = width - JOURNAL_TAB_VISIBLE;
-        boolean hovered = UiLayout.contains(pointerUi().x, pointerUi().y,
-                x, y, JOURNAL_TAB_VISIBLE, JOURNAL_TAB_HEIGHT);
-        ctx.ui.button(ctx.batch, x, y, 60f, JOURNAL_TAB_HEIGHT,
-                hovered ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
-        ctx.ui.icon(ctx.batch, "scroll", x + 4f, y + JOURNAL_TAB_HEIGHT - 34f, 22f);
-        ctx.smallFont.setColor(hovered ? UiSkin.GOLD : Color.WHITE);
-        ctx.smallFont.draw(ctx.batch, "Ж", x, y + 46f, JOURNAL_TAB_VISIBLE, Align.center, false);
+        ctx.smallFont.setColor(Color.WHITE);
     }
 
     private boolean handleJournalClick() {
@@ -722,25 +732,37 @@ public final class DungeonScreen extends BaseScreen {
             return false;
         }
         float width = uiViewport.getWorldWidth();
-        float height = uiViewport.getWorldHeight();
         var mouse = pointerUi();
-        if (journalOpen) {
-            if (UiLayout.contains(mouse.x, mouse.y, width - JOURNAL_WIDTH - 12f,
-                    JOURNAL_BOTTOM, JOURNAL_WIDTH, JOURNAL_HEIGHT)) {
-                journalOpen = false;
-                return true;
-            }
-        } else if (UiLayout.contains(mouse.x, mouse.y,
-                width - JOURNAL_TAB_VISIBLE, journalTabY(height),
-                JOURNAL_TAB_VISIBLE, JOURNAL_TAB_HEIGHT)) {
-            journalOpen = true;
+        float x = journalX(width);
+        float left = Math.max(0f, x);
+        float right = Math.min(width, x + JOURNAL_WIDTH);
+        if (right > left && UiLayout.contains(mouse.x, mouse.y, left, JOURNAL_BOTTOM,
+                right - left, JOURNAL_HEIGHT)) {
+            journalOpen = !journalOpen;
             return true;
         }
         return false;
     }
 
-    private static float journalTabY(float height) {
-        return height * 0.42f;
+    private void updateJournalAnimation(float delta) {
+        float target = journalOpen ? 1f : 0f;
+        float step = Math.min(delta, 0.1f) / JOURNAL_ANIMATION;
+        if (journalProgress < target) {
+            journalProgress = Math.min(target, journalProgress + step);
+        } else if (journalProgress > target) {
+            journalProgress = Math.max(target, journalProgress - step);
+        }
+    }
+
+    private float journalSlide() {
+        float t = Math.max(0f, Math.min(1f, journalProgress));
+        return t * t * (3f - 2f * t);
+    }
+
+    private float journalX(float width) {
+        float closed = width - JOURNAL_TAB_VISIBLE;
+        float open = width - JOURNAL_WIDTH - 12f;
+        return closed + (open - closed) * journalSlide();
     }
 
     private void drawHintBar(float width) {
