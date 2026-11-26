@@ -17,10 +17,18 @@ import java.util.Optional;
  * <p>С этапа 13 генератор умеет с вероятностью {@code templateChance} заменять комнату шаблоном
  * из Tiled. Коридоры подводятся к дверям шаблона, а не к центру комнаты; для базового режима
  * (без шаблонов) сохраняется прежний алгоритм.
+ *
+ * <p>Босс-этаж ({@link DungeonParams#bossRoom()}) использует отдельную арену
+ * {@value #BOSS_ROOM_WIDTH}×{@value #BOSS_ROOM_HEIGHT}; она больше обычной комнаты
+ * и всегда содержит лестницу.
  */
 public final class DungeonGenerator {
 
     public static final double DEFAULT_TEMPLATE_CHANCE = 0.35;
+    /** Размер отдельной босс-комнаты на каждом пятом этаже. */
+    public static final int BOSS_ROOM_WIDTH = 17;
+    public static final int BOSS_ROOM_HEIGHT = 13;
+    public static final int BOSS_FLOOR_INTERVAL = 5;
 
     private static final int ROOM_MARGIN = 1;
     private static final int ATTEMPTS_PER_ROOM = 30;
@@ -76,14 +84,67 @@ public final class DungeonGenerator {
         Objects.requireNonNull(params, "params");
         GameRandom rnd = new GameRandom(seed);
         for (int restart = 0; restart < MAX_RESTARTS; restart++) {
-            DungeonLevel level = variedShapes || (!templates.isEmpty() && templateChance > 0.0)
-                    ? tryGenerateTemplated(seed, rnd, params)
-                    : tryGenerateClassic(seed, rnd, params);
+            DungeonLevel level = params.bossRoom()
+                    ? tryGenerateBossFloor(seed, rnd, params)
+                    : variedShapes || (!templates.isEmpty() && templateChance > 0.0)
+                            ? tryGenerateTemplated(seed, rnd, params)
+                            : tryGenerateClassic(seed, rnd, params);
             if (level != null) {
                 return level;
             }
         }
         throw new IllegalStateException("could not place two rooms for seed " + seed + ", " + params);
+    }
+
+    /**
+     * Босс-этаж: фиксированная большая комната справа, обычные комнаты строятся вокруг,
+     * последняя соединяется с ареной. Лестница стоит у нижней стены арены.
+     */
+    private DungeonLevel tryGenerateBossFloor(long seed, GameRandom rnd, DungeonParams p) {
+        Grid grid = new Grid(p.width(), p.height());
+        Room bossRoom = bossRoom(p);
+        carveRoom(grid, bossRoom);
+
+        List<Room> rooms = new ArrayList<>();
+        int attempts = p.maxRooms() * ATTEMPTS_PER_ROOM;
+        for (int i = 0; i < attempts && rooms.size() < p.maxRooms() - 1; i++) {
+            int rw = rnd.nextInt(p.minRoomSize(), p.maxRoomSize());
+            int rh = rnd.nextInt(p.minRoomSize(), p.maxRoomSize());
+            int rx = rnd.nextInt(1, p.width() - rw - 1);
+            int ry = rnd.nextInt(1, p.height() - rh - 1);
+            RoomShape shape = variedShapes ? chooseShape(rnd, rw, rh) : RoomShape.RECTANGLE;
+            Room room = new Room(rx, ry, rw, rh, shape);
+            if (overlaps(room, rooms) || room.intersects(bossRoom, ROOM_MARGIN)) {
+                continue;
+            }
+            carveRoom(grid, room);
+            if (!rooms.isEmpty()) {
+                carveCorridor(grid, rooms.get(rooms.size() - 1).center(), room.center(), rnd);
+            }
+            rooms.add(room);
+        }
+        if (rooms.isEmpty()) {
+            return null;
+        }
+        carveCorridor(grid, rooms.get(rooms.size() - 1).center(), bossRoom.center(), rnd);
+        rooms.add(bossRoom);
+
+        Point start = rooms.get(0).center();
+        Point stairs = new Point(
+                bossRoom.center().x(), bossRoom.y() + bossRoom.h() - 3);
+        if (start.equals(stairs) || !grid.isWalkable(start) || !grid.isWalkable(stairs)) {
+            return null;
+        }
+        grid.set(stairs, Tile.STAIRS_DOWN);
+        return new DungeonLevel(seed, grid, rooms, start, stairs);
+    }
+
+    private static Room bossRoom(DungeonParams p) {
+        int w = Math.min(BOSS_ROOM_WIDTH, p.width() - 4);
+        int h = Math.min(BOSS_ROOM_HEIGHT, p.height() - 4);
+        int x = p.width() - w - 2;
+        int y = (p.height() - h) / 2;
+        return new Room(x, y, w, h);
     }
 
     private DungeonLevel tryGenerateClassic(long seed, GameRandom rnd, DungeonParams p) {

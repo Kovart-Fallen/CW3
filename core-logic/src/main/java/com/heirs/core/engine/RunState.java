@@ -310,6 +310,9 @@ public final class RunState {
         for (Enemy enemy : sortedEnemies) {
             append(sb, "enemy.id", enemy.id());
             append(sb, "enemy.type", enemy.type().name());
+            if (enemy.isBoss()) {
+                append(sb, "enemy.boss", enemy.bossType().name());
+            }
             append(sb, "enemy.x", enemy.position().x());
             append(sb, "enemy.y", enemy.position().y());
             append(sb, "enemy.hp", enemy.hp());

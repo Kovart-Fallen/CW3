@@ -299,7 +299,7 @@ public final class TurnProcessor {
             state.removeEnemy(enemy);
             state.recordKill();
             events.add(new GameEvent.Died(enemy.id()));
-            for (int newLevel : hero.gainXp(enemy.type().baseXp())) {
+            for (int newLevel : hero.gainXp(enemy.xpReward())) {
                 events.add(new GameEvent.LevelUp(hero.id(), newLevel));
             }
         }
