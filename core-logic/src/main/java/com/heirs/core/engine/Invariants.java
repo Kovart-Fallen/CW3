@@ -106,9 +106,13 @@ public final class Invariants {
                     + hero.shieldAbsorb() + ", turns=" + hero.shieldTurns());
         }
 
-        // I6: суммарная стоимость врагов не превышает бюджет угрозы глубины.
+        // I6: суммарная стоимость обычных врагов не превышает бюджет угрозы глубины.
+        // Босс — отдельная угроза этапа, в бюджет не входит.
         if (state.depth() >= 1) {
-            int cost = state.enemies().stream().mapToInt(e -> e.type().threatCost()).sum();
+            int cost = state.enemies().stream()
+                    .filter(enemy -> !enemy.isBoss())
+                    .mapToInt(enemy -> enemy.type().threatCost())
+                    .sum();
             int budget = EnemyType.threatBudget(state.depth());
             if (cost > budget) {
                 violations.add("I6: enemy threat " + cost + " exceeds budget " + budget

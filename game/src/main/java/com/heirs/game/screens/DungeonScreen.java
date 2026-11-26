@@ -16,6 +16,7 @@ import com.heirs.core.engine.ProjectileType;
 import com.heirs.core.engine.RealtimeDungeon;
 import com.heirs.core.engine.RunState;
 import com.heirs.core.entity.Enemy;
+import com.heirs.core.entity.BossType;
 import com.heirs.core.entity.GoldPile;
 import com.heirs.core.flow.GamePhase;
 import com.heirs.core.meta.HeroClass;
@@ -44,7 +45,6 @@ public final class DungeonScreen extends BaseScreen {
     private static final int MAP_TILES_H = 40;
     private static final int VIEW_TILES_W = 40;
     private static final int VIEW_TILES_H = 25;
-    private static final float ACTOR_FEET_OFFSET = 8f;
 
     private final RunState run;
     private final RealtimeDungeon dungeon;
@@ -73,6 +73,7 @@ public final class DungeonScreen extends BaseScreen {
     private final ActorSprite ratSprite;
     private final ActorSprite skeletonSprite;
     private final ActorSprite goblinSprite;
+    private final Map<BossType, ActorSprite> bossSprites = new HashMap<>();
     private final Map<Integer, Vector2> lastEnemyPositions = new HashMap<>();
 
     private boolean paused;
@@ -115,6 +116,12 @@ public final class DungeonScreen extends BaseScreen {
         ratSprite = new ActorSprite("sprites/characters/rat.png");
         skeletonSprite = new ActorSprite("sprites/characters/skeleton.png");
         goblinSprite = new ActorSprite("sprites/characters/goblin.png");
+        bossSprites.put(BossType.BONE_WARDEN,
+                new ActorSprite("sprites/bosses/bone_warden.png", 64));
+        bossSprites.put(BossType.PLAGUE_BRUTE,
+                new ActorSprite("sprites/bosses/plague_brute.png", 64));
+        bossSprites.put(BossType.ABYSS_SORCERER,
+                new ActorSprite("sprites/bosses/abyss_sorcerer.png", 64));
     }
 
     private static Texture texture(String path) {
@@ -241,6 +248,7 @@ public final class DungeonScreen extends BaseScreen {
         ratSprite.update(delta);
         skeletonSprite.update(delta);
         goblinSprite.update(delta);
+        bossSprites.values().forEach(sprite -> sprite.update(delta));
     }
 
     private ActorSprite heroSprite() {
@@ -252,6 +260,9 @@ public final class DungeonScreen extends BaseScreen {
     }
 
     private ActorSprite enemySprite(Enemy enemy) {
+        if (enemy.isBoss()) {
+            return bossSprites.get(enemy.bossType());
+        }
         return switch (enemy.type()) {
             case RAT -> ratSprite;
             case SKELETON -> skeletonSprite;
@@ -367,9 +378,10 @@ public final class DungeonScreen extends BaseScreen {
             lastEnemyPositions.put(enemy.id(), new Vector2(enemyX, enemyY));
             float timer = dungeon.enemyAttackTimer(enemy);
             float progress = attackProgress(timer, RealtimeDungeon.ENEMY_ATTACK_ANIMATION);
-            TextureRegion frame = enemySprite(enemy).frame(
+            ActorSprite sprite = enemySprite(enemy);
+            TextureRegion frame = sprite.frame(
                     moving, timer > 0f, progress, enemyX > dungeon.heroX());
-            drawActor(frame, enemyX, enemyY);
+            drawActor(frame, enemyX, enemyY, sprite.frameSize());
         }
         float heroAttackTimer = dungeon.heroAttackTimer();
         TextureRegion heroFrame = heroSprite().frame(
@@ -416,11 +428,16 @@ public final class DungeonScreen extends BaseScreen {
     }
 
     private void drawActor(TextureRegion frame, float tileX, float tileY) {
+        drawActor(frame, tileX, tileY, ActorSprite.FRAME_SIZE);
+    }
+
+    private void drawActor(TextureRegion frame, float tileX, float tileY, float size) {
         ctx.batch.setColor(Color.WHITE);
+        float feetOffset = size / 4f;
         ctx.batch.draw(frame,
-                tileX * TILE - ActorSprite.FRAME_SIZE / 2f,
-                (MAP_TILES_H - tileY) * TILE - ACTOR_FEET_OFFSET,
-                ActorSprite.FRAME_SIZE, ActorSprite.FRAME_SIZE);
+                tileX * TILE - size / 2f,
+                (MAP_TILES_H - tileY) * TILE - feetOffset,
+                size, size);
     }
 
     private void drawTerrainTile(Grid grid, int x, int y) {
@@ -569,6 +586,7 @@ public final class DungeonScreen extends BaseScreen {
             drawResource("skull", "Убийства " + run.kills(), width - 226f, height - 54f);
             drawResource("stairs", "Глубина " + run.depth(), width - 226f, height - 78f);
 
+            drawBossBar(width, height);
             drawAbilityPanel();
             drawInventoryPanel(width);
             drawLogPanel(width);
@@ -583,6 +601,39 @@ public final class DungeonScreen extends BaseScreen {
         ctx.ui.icon(ctx.batch, icon, x, topY - 16f, 18f);
         ctx.smallFont.setColor(UiSkin.MUTED);
         ctx.smallFont.draw(ctx.batch, text, x + 24f, topY);
+    }
+
+    private void drawBossBar(float width, float height) {
+        Enemy boss = null;
+        for (Enemy enemy : run.enemies()) {
+            if (enemy.isBoss()) {
+                boss = enemy;
+                break;
+            }
+        }
+        if (boss == null) {
+            return;
+        }
+        float x = width / 2f - 230f;
+        float y = height - 190f;
+        float w = 460f;
+        ctx.ui.panel(ctx.batch, x, y, w, 58f);
+        ctx.ui.icon(ctx.batch, bossIcon(boss.bossType()), x + 10f, y + 10f, 38f);
+        ctx.smallFont.setColor(UiSkin.GOLD);
+        ctx.smallFont.draw(ctx.batch, boss.bossType().displayName(), x + 58f, y + 48f);
+        ctx.ui.bar(ctx.batch, x + 58f, y + 16f, w - 72f, 22f,
+                UiLayout.fraction(boss.hp(), boss.maxHp()), UiSkin.HP);
+        ctx.smallFont.setColor(Color.WHITE);
+        ctx.smallFont.draw(ctx.batch, boss.hp() + "/" + boss.maxHp(),
+                x + 58f, y + 33f, w - 82f, Align.right, false);
+    }
+
+    private static String bossIcon(BossType type) {
+        return switch (type) {
+            case BONE_WARDEN -> "skull";
+            case PLAGUE_BRUTE -> "flame";
+            case ABYSS_SORCERER -> "orb";
+        };
     }
 
     private void drawAbilityPanel() {
@@ -699,6 +750,7 @@ public final class DungeonScreen extends BaseScreen {
         ratSprite.dispose();
         skeletonSprite.dispose();
         goblinSprite.dispose();
+        bossSprites.values().forEach(ActorSprite::dispose);
         projectiles.dispose();
         dungeonTiles.dispose();
         actors.dispose();

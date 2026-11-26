@@ -5,6 +5,7 @@ import com.heirs.core.combat.DamageRoll;
 import com.heirs.core.dungeon.Grid;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.dungeon.Tile;
+import com.heirs.core.entity.BossType;
 import com.heirs.core.entity.Enemy;
 import com.heirs.core.entity.EnemyType;
 import com.heirs.core.entity.GoldPile;
@@ -67,6 +68,7 @@ public final class RealtimeDungeon {
     private final Map<Integer, List<Point>> paths = new HashMap<>();
     private final Map<Integer, Float> enemyCooldowns = new HashMap<>();
     private final Map<Integer, Float> enemyAttackTimers = new HashMap<>();
+    private final Map<Integer, Integer> bossAttackCounter = new HashMap<>();
     private final List<Projectile> projectiles = new ArrayList<>();
     private final List<GameEvent> events = new ArrayList<>();
 
@@ -138,7 +140,7 @@ public final class RealtimeDungeon {
     /** Дальность текущей атаки врага — для debug-хитбоксов. */
     public float enemyAttackRange(Enemy enemy) {
         Objects.requireNonNull(enemy, "enemy");
-        return attackRange(enemy.type());
+        return attackRange(enemy);
     }
 
     /** Снаряды в полёте; список только для чтения, элементы обновляются движком. */
@@ -214,6 +216,7 @@ public final class RealtimeDungeon {
         paths.clear();
         enemyCooldowns.clear();
         enemyAttackTimers.clear();
+        bossAttackCounter.clear();
         projectiles.clear();
         for (Enemy enemy : state.enemies()) {
             enemies.put(enemy.id(), center(enemy.position()));
@@ -441,8 +444,9 @@ public final class RealtimeDungeon {
             paths.remove(target.id());
             enemyCooldowns.remove(target.id());
             enemyAttackTimers.remove(target.id());
+            bossAttackCounter.remove(target.id());
             events.add(new GameEvent.Died(target.id()));
-            for (int level : state.hero().gainXp(target.type().baseXp())) {
+            for (int level : state.hero().gainXp(target.xpReward())) {
                 events.add(new GameEvent.LevelUp(state.hero().id(), level));
             }
         }
@@ -465,13 +469,13 @@ public final class RealtimeDungeon {
                 enemyAttackTimers.remove(enemy.id());
             }
             Position position = position(enemy);
-            float range = attackRange(enemy.type());
+            float range = attackRange(enemy);
             if (distanceToHitbox(position.x, position.y, heroX, heroY) <= range
                     && lineOfSight(position.x, position.y, heroX, heroY)) {
                 float cooldown = enemyCooldowns.getOrDefault(enemy.id(), 0f) - delta;
                 if (cooldown <= 0f) {
                     attackEnemy(enemy);
-                    cooldown = attackCooldown(enemy.type());
+                    cooldown = attackCooldown(enemy);
                 }
                 enemyCooldowns.put(enemy.id(), cooldown);
                 if (state.isFinished()) {
@@ -485,7 +489,7 @@ public final class RealtimeDungeon {
             }
             Point next = path.get(0);
             Position target = center(next);
-            float step = ENEMY_SPEED * delta;
+            float step = ENEMY_SPEED * speedFactor(enemy) * delta;
             Position moved = new Position(position.x, position.y);
             moveWithCollision(moved, target.x - moved.x, target.y - moved.y, step, BODY_RADIUS);
             position.x = moved.x;
@@ -500,23 +504,38 @@ public final class RealtimeDungeon {
         }
     }
 
-    private static float attackRange(EnemyType type) {
-        return switch (type) {
+    private static float attackRange(Enemy enemy) {
+        if (enemy.bossType() != null) {
+            return enemy.bossType().attackRange();
+        }
+        return switch (enemy.type()) {
             case RAT -> ENEMY_ATTACK_RANGE;
             case SKELETON -> SKELETON_ATTACK_RANGE;
             case GOBLIN -> GOBLIN_ATTACK_RANGE;
         };
     }
 
-    private static float attackCooldown(EnemyType type) {
-        return switch (type) {
+    private static float attackCooldown(Enemy enemy) {
+        if (enemy.bossType() != null) {
+            return enemy.bossType().attackCooldown();
+        }
+        return switch (enemy.type()) {
             case RAT -> ENEMY_ATTACK_COOLDOWN;
             case SKELETON -> 1.8f;
             case GOBLIN -> 2.2f;
         };
     }
 
+    private static float speedFactor(Enemy enemy) {
+        return enemy.bossType() == null ? 1f : enemy.bossType().speedFactor();
+    }
+
     private void attackEnemy(Enemy enemy) {
+        if (enemy.bossType() != null) {
+            bossAttack(enemy, enemy.bossType());
+            enemyAttackTimers.put(enemy.id(), ENEMY_ATTACK_ANIMATION);
+            return;
+        }
         switch (enemy.type()) {
             case RAT -> ratLunge(enemy);
             case SKELETON -> spawnEnemyProjectile(
@@ -525,6 +544,78 @@ public final class RealtimeDungeon {
                     enemy, ProjectileType.ACID_FLASK, FLASK_SPEED, GOBLIN_AOE_RADIUS);
         }
         enemyAttackTimers.put(enemy.id(), ENEMY_ATTACK_ANIMATION);
+    }
+
+    private void bossAttack(Enemy enemy, BossType boss) {
+        int count = bossAttackCounter.merge(enemy.id(), 1, Integer::sum) - 1;
+        switch (boss) {
+            case BONE_WARDEN -> {
+                spawnBossFan(enemy, ProjectileType.BONE, BONE_SPEED, 0f, 5, 0.32f);
+                if (distanceToHitbox(position(enemy).x, position(enemy).y, heroX, heroY)
+                        <= 2.2f) {
+                    damageHero(enemy.id(), enemy.atk());
+                }
+            }
+            case PLAGUE_BRUTE -> {
+                if (count % 2 == 0) {
+                    bossLunge(enemy, 1.2f);
+                } else {
+                    spawnBossFan(enemy, ProjectileType.ACID_FLASK, FLASK_SPEED,
+                            GOBLIN_AOE_RADIUS, 3, 0.45f);
+                }
+                if (distanceToHitbox(position(enemy).x, position(enemy).y, heroX, heroY)
+                        <= 2.2f) {
+                    damageHero(enemy.id(), enemy.atk());
+                }
+            }
+            case ABYSS_SORCERER -> {
+                if (count % 3 == 2) {
+                    teleportBoss(enemy);
+                }
+                spawnBossFan(enemy, ProjectileType.MAGIC_BOLT, MAGIC_BOLT_SPEED,
+                        1.0f, 3, 0.35f);
+            }
+        }
+    }
+
+    private void bossLunge(Enemy enemy, float distance) {
+        Position position = position(enemy);
+        Position moved = new Position(position.x, position.y);
+        moveWithCollision(moved, heroX - moved.x, heroY - moved.y, distance, BODY_RADIUS);
+        position.x = moved.x;
+        position.y = moved.y;
+        enemy.moveTo(new Point((int) Math.floor(position.x), (int) Math.floor(position.y)));
+    }
+
+    private void spawnBossFan(
+            Enemy enemy, ProjectileType type, float speed, float aoeRadius,
+            int count, float spread) {
+        Position position = position(enemy);
+        float baseAngle = (float) Math.atan2(heroY - position.y, heroX - position.x);
+        for (int i = 0; i < count; i++) {
+            float angle = baseAngle + (i - (count - 1) / 2f) * spread;
+            spawnEnemyProjectile(enemy, type, speed, aoeRadius,
+                    (float) Math.cos(angle), (float) Math.sin(angle));
+        }
+    }
+
+    private void teleportBoss(Enemy enemy) {
+        for (int radius = 6; radius >= 4; radius--) {
+            for (int step = 0; step < 16; step++) {
+                double angle = Math.PI * 2.0 * step / 16.0;
+                int cellX = (int) Math.floor(heroX + Math.cos(angle) * radius);
+                int cellY = (int) Math.floor(heroY + Math.sin(angle) * radius);
+                float x = cellX + 0.5f;
+                float y = cellY + 0.5f;
+                if (walkable(x, y) && lineOfSight(x, y, heroX, heroY)) {
+                    Position position = position(enemy);
+                    position.x = x;
+                    position.y = y;
+                    enemy.moveTo(new Point(cellX, cellY));
+                    return;
+                }
+            }
+        }
     }
 
     private void ratLunge(Enemy enemy) {
@@ -548,6 +639,13 @@ public final class RealtimeDungeon {
         float length = (float) Math.hypot(dx, dy);
         float nx = length < 1e-4f ? 1f : dx / length;
         float ny = length < 1e-4f ? 0f : dy / length;
+        spawnEnemyProjectile(enemy, type, speed, aoeRadius, nx, ny);
+    }
+
+    private void spawnEnemyProjectile(
+            Enemy enemy, ProjectileType type, float speed, float aoeRadius,
+            float nx, float ny) {
+        Position position = position(enemy);
         projectiles.add(new Projectile(
                 nextProjectileId++,
                 type,
@@ -572,7 +670,11 @@ public final class RealtimeDungeon {
             projectile.advance(delta);
             if (projectile.life() <= 0f || !walkable(projectile.x(), projectile.y())) {
                 if (projectile.aoeRadius() > 0f) {
-                    explodeHeroProjectile(projectile);
+                    if (projectile.ownerId() == Hero.ID) {
+                        explodeHeroProjectile(projectile);
+                    } else {
+                        explodeEnemyProjectile(projectile);
+                    }
                 }
                 iterator.remove();
                 continue;
@@ -602,6 +704,13 @@ public final class RealtimeDungeon {
                     position.x, position.y)) {
                 damageEnemy(enemy, projectile.damage());
             }
+        }
+    }
+
+    private void explodeEnemyProjectile(Projectile projectile) {
+        if (hitsHitbox(projectile.x(), projectile.y(), projectile.aoeRadius(),
+                heroX, heroY)) {
+            damageHero(projectile.ownerId(), projectile.damage());
         }
     }
 

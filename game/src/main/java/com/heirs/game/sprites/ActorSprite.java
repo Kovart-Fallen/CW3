@@ -18,9 +18,19 @@ public final class ActorSprite {
     private final Texture texture;
     private final TextureRegion[][] rows;
     private final TextureRegion[][] flippedRows;
+    private final int frameSize;
     private float stateTime;
 
     public ActorSprite(String path) {
+        this(path, FRAME_SIZE);
+    }
+
+    /** Лист с произвольным размером кадра (например, 64×64 для боссов). */
+    public ActorSprite(String path, int frameSize) {
+        if (frameSize <= 0) {
+            throw new IllegalArgumentException("frameSize must be positive: " + frameSize);
+        }
+        this.frameSize = frameSize;
         texture = new Texture(Gdx.files.internal(path));
         texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         rows = new TextureRegion[3][COLUMNS];
@@ -28,13 +38,17 @@ public final class ActorSprite {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < COLUMNS; column++) {
                 TextureRegion region = new TextureRegion(
-                        texture, column * FRAME_SIZE, row * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
+                        texture, column * frameSize, row * frameSize, frameSize, frameSize);
                 rows[row][column] = region;
                 TextureRegion flipped = new TextureRegion(region);
                 flipped.flip(true, false);
                 flippedRows[row][column] = flipped;
             }
         }
+    }
+
+    public int frameSize() {
+        return frameSize;
     }
 
     public void update(float delta) {

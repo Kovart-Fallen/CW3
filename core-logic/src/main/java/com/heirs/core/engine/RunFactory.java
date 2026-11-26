@@ -13,6 +13,7 @@ import com.heirs.core.item.FloorItem;
 import com.heirs.core.meta.Heir;
 import com.heirs.core.meta.MetaProgress;
 import com.heirs.core.rng.GameRandom;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -120,12 +121,18 @@ public final class RunFactory implements FloorTransition {
     }
 
     private DungeonLevel generateFloor(long runSeed, int depth) {
-        return generator.generate(floorSeed(runSeed, depth), DungeonParams.forDepth(depth));
+        DungeonParams params = EnemySpawner.isBossFloor(depth)
+                ? DungeonParams.bossFloorForDepth(depth)
+                : DungeonParams.forDepth(depth);
+        return generator.generate(floorSeed(runSeed, depth), params);
     }
 
     private static Population populate(DungeonLevel level, int depth) {
         GameRandom random = GameRandom.derive(level.seed(), "spawn", depth);
-        List<Enemy> enemies = EnemySpawner.spawn(level, depth, random);
+        List<Enemy> enemies = new ArrayList<>(EnemySpawner.spawn(level, depth, random));
+        if (EnemySpawner.isBossFloor(depth)) {
+            enemies.add(EnemySpawner.spawnBoss(level, depth, enemies.size() + 1));
+        }
         List<GoldPile> gold = GoldPlacer.place(level, depth, random, enemies);
         List<FloorItem> items = ItemPlacer.place(level, depth, random, enemies, gold);
         return new Population(enemies, gold, items);

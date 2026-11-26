@@ -33,6 +33,9 @@ class AssetsPresenceTest {
                 "sprites/characters/rat.png",
                 "sprites/characters/skeleton.png",
                 "sprites/characters/goblin.png",
+                "sprites/bosses/bone_warden.png",
+                "sprites/bosses/plague_brute.png",
+                "sprites/bosses/abyss_sorcerer.png",
                 "sprites/hub_npcs.png",
                 "sprites/hub_props.png",
                 "sprites/glow_warm.png",
@@ -139,6 +142,21 @@ class AssetsPresenceTest {
     }
 
     @Test
+    void bossSheets_haveThreeAnimationRows() throws IOException {
+        for (String name : List.of("bone_warden", "plague_brute", "abyss_sorcerer")) {
+            BufferedImage sheet = ImageIO.read(
+                    Path.of("..", "assets", "sprites", "bosses", name + ".png").toFile());
+            assertEquals(256, sheet.getWidth(), name + ": 4 frames of 64 px");
+            assertEquals(192, sheet.getHeight(), name + ": idle/walk/attack rows");
+            int[] idle = rowPixels(sheet, 0, 64);
+            int[] walk = rowPixels(sheet, 1, 64);
+            int[] attack = rowPixels(sheet, 2, 64);
+            assertFalse(Arrays.equals(idle, walk), name + ": walk должен отличаться от idle");
+            assertFalse(Arrays.equals(walk, attack), name + ": attack должен отличаться от walk");
+        }
+    }
+
+    @Test
     void actorBodyFrames_areCenteredOnPivotAndFeet() throws IOException {
         for (String name : List.of("warrior", "archer", "mage", "rat", "skeleton", "goblin")) {
             BufferedImage sheet = ImageIO.read(
@@ -222,6 +240,11 @@ class AssetsPresenceTest {
     }
 
     private static int[] rowPixels(BufferedImage sheet, int row) {
-        return sheet.getRGB(0, row * 32, sheet.getWidth(), 32, null, 0, sheet.getWidth());
+        return rowPixels(sheet, row, 32);
+    }
+
+    private static int[] rowPixels(BufferedImage sheet, int row, int cellHeight) {
+        return sheet.getRGB(0, row * cellHeight, sheet.getWidth(), cellHeight,
+                null, 0, sheet.getWidth());
     }
 }
