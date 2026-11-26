@@ -45,6 +45,11 @@ public final class DungeonScreen extends BaseScreen {
     private static final int MAP_TILES_H = 40;
     private static final int VIEW_TILES_W = 40;
     private static final int VIEW_TILES_H = 25;
+    private static final float JOURNAL_WIDTH = 338f;
+    private static final float JOURNAL_HEIGHT = 144f;
+    private static final float JOURNAL_BOTTOM = 38f;
+    private static final float JOURNAL_TAB_VISIBLE = 30f;
+    private static final float JOURNAL_TAB_HEIGHT = 104f;
 
     private final RunState run;
     private final RealtimeDungeon dungeon;
@@ -79,6 +84,7 @@ public final class DungeonScreen extends BaseScreen {
     private boolean paused;
     private int pauseSelection;
     private boolean debugHitboxes;
+    private boolean journalOpen = true;
 
     public DungeonScreen(HeirsGame game) {
         super(game, VIEW_TILES_W * TILE, VIEW_TILES_H * TILE);
@@ -168,7 +174,11 @@ public final class DungeonScreen extends BaseScreen {
                 pauseSelection = 0;
                 return;
             }
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.J)) {
+                journalOpen = !journalOpen;
+            }
+            boolean journalClick = handleJournalClick();
+            if (!journalClick && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
                 attackWithMouse();
             }
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) && dungeon.onStairs()) {
@@ -589,7 +599,7 @@ public final class DungeonScreen extends BaseScreen {
             drawBossBar(width, height);
             drawAbilityPanel();
             drawInventoryPanel(width);
-            drawLogPanel(width);
+            drawLogPanel(width, height);
             drawHintBar(width);
 
             ctx.smallFont.setColor(Color.WHITE);
@@ -614,18 +624,21 @@ public final class DungeonScreen extends BaseScreen {
         if (boss == null) {
             return;
         }
-        float x = width / 2f - 230f;
-        float y = height - 190f;
-        float w = 460f;
-        ctx.ui.panel(ctx.batch, x, y, w, 58f);
-        ctx.ui.icon(ctx.batch, bossIcon(boss.bossType()), x + 10f, y + 10f, 38f);
+        float left = 390f;
+        float right = width - 250f;
+        float w = Math.min(460f, Math.max(260f, right - left));
+        float x = left + Math.max(0f, (right - left - w) / 2f);
+        float top = height - 112f;
+        ctx.ui.icon(ctx.batch, bossIcon(boss.bossType()), x, top + 8f, 34f);
+        ctx.smallFont.setColor(0f, 0f, 0f, 0.7f);
+        ctx.smallFont.draw(ctx.batch, boss.bossType().displayName(), x + 47f, top + 51f);
         ctx.smallFont.setColor(UiSkin.GOLD);
-        ctx.smallFont.draw(ctx.batch, boss.bossType().displayName(), x + 58f, y + 48f);
-        ctx.ui.bar(ctx.batch, x + 58f, y + 16f, w - 72f, 22f,
+        ctx.smallFont.draw(ctx.batch, boss.bossType().displayName(), x + 46f, top + 52f);
+        ctx.ui.bar(ctx.batch, x + 46f, top + 12f, w - 56f, 22f,
                 UiLayout.fraction(boss.hp(), boss.maxHp()), UiSkin.HP);
         ctx.smallFont.setColor(Color.WHITE);
         ctx.smallFont.draw(ctx.batch, boss.hp() + "/" + boss.maxHp(),
-                x + 58f, y + 33f, w - 82f, Align.right, false);
+                x + 46f, top + 29f, w - 66f, Align.right, false);
     }
 
     private static String bossIcon(BossType type) {
@@ -667,12 +680,19 @@ public final class DungeonScreen extends BaseScreen {
         }
     }
 
-    private void drawLogPanel(float width) {
-        float x = width - 350f;
-        float y = 38f;
-        ctx.ui.panel(ctx.batch, x, y, 338f, 144f);
+    private void drawLogPanel(float width, float height) {
+        if (!journalOpen) {
+            drawJournalTab(width, height);
+            return;
+        }
+        float x = width - JOURNAL_WIDTH - 12f;
+        float y = JOURNAL_BOTTOM;
+        ctx.ui.panel(ctx.batch, x, y, JOURNAL_WIDTH, JOURNAL_HEIGHT);
         ctx.smallFont.setColor(UiSkin.GOLD);
         ctx.smallFont.draw(ctx.batch, "Журнал", x + 12f, y + 134f);
+        ctx.smallFont.setColor(UiSkin.MUTED);
+        ctx.smallFont.draw(ctx.batch, "J / ЛКМ — свернуть", x, y + 134f, JOURNAL_WIDTH - 12f,
+                Align.right, false);
         List<String> lines = log.lines();
         if (lines.isEmpty()) {
             ctx.smallFont.setColor(UiSkin.MUTED);
@@ -685,11 +705,49 @@ public final class DungeonScreen extends BaseScreen {
         }
     }
 
+    private void drawJournalTab(float width, float height) {
+        float y = journalTabY(height);
+        float x = width - JOURNAL_TAB_VISIBLE;
+        boolean hovered = UiLayout.contains(pointerUi().x, pointerUi().y,
+                x, y, JOURNAL_TAB_VISIBLE, JOURNAL_TAB_HEIGHT);
+        ctx.ui.button(ctx.batch, x, y, 60f, JOURNAL_TAB_HEIGHT,
+                hovered ? UiSkin.ButtonStyle.HOVER : UiSkin.ButtonStyle.NORMAL);
+        ctx.ui.icon(ctx.batch, "scroll", x + 4f, y + JOURNAL_TAB_HEIGHT - 34f, 22f);
+        ctx.smallFont.setColor(hovered ? UiSkin.GOLD : Color.WHITE);
+        ctx.smallFont.draw(ctx.batch, "Ж", x, y + 46f, JOURNAL_TAB_VISIBLE, Align.center, false);
+    }
+
+    private boolean handleJournalClick() {
+        if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            return false;
+        }
+        float width = uiViewport.getWorldWidth();
+        float height = uiViewport.getWorldHeight();
+        var mouse = pointerUi();
+        if (journalOpen) {
+            if (UiLayout.contains(mouse.x, mouse.y, width - JOURNAL_WIDTH - 12f,
+                    JOURNAL_BOTTOM, JOURNAL_WIDTH, JOURNAL_HEIGHT)) {
+                journalOpen = false;
+                return true;
+            }
+        } else if (UiLayout.contains(mouse.x, mouse.y,
+                width - JOURNAL_TAB_VISIBLE, journalTabY(height),
+                JOURNAL_TAB_VISIBLE, JOURNAL_TAB_HEIGHT)) {
+            journalOpen = true;
+            return true;
+        }
+        return false;
+    }
+
+    private static float journalTabY(float height) {
+        return height * 0.42f;
+    }
+
     private void drawHintBar(float width) {
         ctx.ui.panel(ctx.batch, 10f, 8f, width - 20f, 24f);
         ctx.smallFont.setColor(UiSkin.MUTED);
         ctx.smallFont.draw(ctx.batch,
-                "ЛКМ — атака · WASD — движение · Space — способность · H — хитбоксы · Enter — спуск · Esc — пауза",
+                "ЛКМ — атака · WASD — движение · Space — способность · H — хитбоксы · J — журнал · Enter — спуск · Esc — пауза",
                 0f, 25f, width, Align.center, false);
     }
 
