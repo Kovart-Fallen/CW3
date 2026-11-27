@@ -20,9 +20,13 @@ class AssetsPresenceTest {
     void requiredAssets_exist() {
         List<String> required = List.of(
                 "maps/hub.tmx",
+                "maps/shops/blacksmith.tmx",
+                "maps/shops/alchemist.tmx",
+                "maps/shops/keeper.tmx",
                 "tilesets/tiles.png",
                 "tilesets/hub.png",
                 "tilesets/dungeon.png",
+                "tilesets/interiors.png",
                 "fonts/DejaVuSans.ttf",
                 "dialogues/blacksmith.json",
                 "dialogues/alchemist.json",
@@ -88,6 +92,10 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "sprites", "glow_warm.png").toFile());
         assertEquals(64, glow.getWidth());
         assertEquals(64, glow.getHeight());
+        BufferedImage interiors = ImageIO.read(
+                Path.of("..", "assets", "tilesets", "interiors.png").toFile());
+        assertEquals(203, interiors.getWidth(), "12 tiles of 16 px + 1 px spacing");
+        assertEquals(186, interiors.getHeight(), "11 tiles of 16 px + 1 px spacing");
     }
 
     @Test

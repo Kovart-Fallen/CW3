@@ -9,6 +9,7 @@ import com.heirs.game.input.ScrollInput;
 import com.heirs.game.screens.DungeonScreen;
 import com.heirs.game.screens.HeirSelectScreen;
 import com.heirs.game.screens.HubScreen;
+import com.heirs.game.screens.InteriorScreen;
 import com.heirs.game.screens.MainMenuScreen;
 import com.heirs.game.screens.RunSummaryScreen;
 
@@ -72,6 +73,7 @@ public class HeirsGame extends Game {
         return switch (phase) {
             case MAIN_MENU -> new MainMenuScreen(this);
             case HUB -> new HubScreen(this);
+            case INTERIOR -> new InteriorScreen(this);
             case DUNGEON -> new DungeonScreen(this);
             case RUN_SUMMARY -> new RunSummaryScreen(this);
             case HEIR_SELECT -> new HeirSelectScreen(this);

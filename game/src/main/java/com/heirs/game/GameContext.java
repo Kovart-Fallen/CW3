@@ -3,6 +3,7 @@ package com.heirs.game;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.heirs.core.dungeon.Point;
 import com.heirs.core.engine.RunFactory;
 import com.heirs.core.meta.Ability;
 import com.heirs.core.meta.BalanceConfig;
@@ -15,6 +16,7 @@ import com.heirs.core.save.JsonSaveRepository;
 import com.heirs.core.save.SaveException;
 import com.heirs.core.save.SaveRepository;
 import com.heirs.core.session.GameSession;
+import com.heirs.game.hub.ShopType;
 import com.heirs.game.ui.FontFactory;
 import com.heirs.game.ui.UiSkin;
 import com.heirs.game.settings.GameSettings;
@@ -46,6 +48,12 @@ public final class GameContext {
 
     /** Сообщение о проблеме сохранения для главного меню (FR-SAV-04). */
     public String saveMessage;
+
+    /** Лавка, в интерьер которой входит герой; null вне интерьера. */
+    public ShopType interiorTarget;
+
+    /** Клетка хаба у двери, к которой вернётся герой после выхода из интерьера. */
+    public Point hubReturnCell;
 
     private MetaProgress loaded;
 

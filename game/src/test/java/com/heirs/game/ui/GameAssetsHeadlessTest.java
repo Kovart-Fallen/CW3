@@ -5,13 +5,18 @@ import static org.mockito.Mockito.mock;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.assets.loaders.resolvers.ClasspathFileHandleResolver;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.heirs.core.dialogue.DialogueTree;
 import com.heirs.core.dungeon.Point;
 import com.heirs.core.hub.HubWorld;
+import com.heirs.core.hub.InteriorMap;
 import com.heirs.game.hub.FreeMovement;
+import com.heirs.game.hub.ShopType;
 import java.util.HashSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -66,6 +71,36 @@ class GameAssetsHeadlessTest {
 
         assertThat(movement.cell()).isEqualTo(new Point(36, 10));
         assertThat(hub.portalTargetAt(movement.cell())).contains("dungeon");
+    }
+
+    @Test
+    void shopInteriorsLoadFromClasspath_andMatchShopTypes() {
+        for (ShopType shop : ShopType.values()) {
+            InteriorMap interior = new InteriorMap(
+                    GameAssets.loadMap(Gdx.files.classpath(shop.mapPath())));
+
+            assertThat(interior.npcId()).as(shop.id()).isEqualTo(shop.id());
+            assertThat(interior.map().width()).as(shop.id()).isEqualTo(20);
+            assertThat(interior.map().height()).as(shop.id()).isEqualTo(12);
+            assertThat(interior.props()).as(shop.id()).isNotEmpty();
+        }
+    }
+
+    @Test
+    void shopTmx_isReadableByLibGdxWithTileset() {
+        TmxMapLoader loader = new TmxMapLoader(new ClasspathFileHandleResolver());
+        for (ShopType shop : ShopType.values()) {
+            TiledMap map = loader.load(shop.mapPath());
+            try {
+                assertThat(map.getProperties().get("width", Integer.class))
+                        .as(shop.id()).isEqualTo(20);
+                assertThat(map.getLayers().get("ground")).as(shop.id()).isNotNull();
+                assertThat(map.getLayers().get("collision").isVisible())
+                        .as(shop.id() + ": collision не должен рисоваться").isFalse();
+            } finally {
+                map.dispose();
+            }
+        }
     }
 
     @Test
