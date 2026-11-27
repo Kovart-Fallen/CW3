@@ -74,6 +74,21 @@ class GameSessionTest {
     }
 
     @Test
+    void shopInterior_isTransientHubPhase() {
+        GameSession session = session(meta(1L));
+
+        session.transition(GamePhase.HUB);
+        session.transition(GamePhase.INTERIOR);
+
+        assertThat(session.phase()).isEqualTo(GamePhase.INTERIOR);
+        assertThat(session.run()).isEmpty();
+        assertThatThrownBy(session::startRun).isInstanceOf(IllegalStateException.class);
+
+        session.transition(GamePhase.HUB);
+        assertThat(session.phase()).isEqualTo(GamePhase.HUB);
+    }
+
+    @Test
     void injectedRunFactory_isUsedForNewRunAndDescent() {
         RunFactory templated = RunFactory.withRoomTemplates(1.0);
         GameSession session = new GameSession(

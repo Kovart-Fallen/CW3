@@ -87,6 +87,10 @@ class HubContentTest {
                 .containsExactlyInAnyOrder(new Point(6, 11), new Point(15, 19), new Point(28, 11));
         assertThat(hub.portalTargetAt(new Point(36, 10))).contains("dungeon");
         assertThat(hub.portalTarget()).isEmpty();
+        assertThat(hub.shopAt(new Point(7, 11))).contains("blacksmith");
+        assertThat(hub.shopAt(new Point(16, 19))).contains("alchemist");
+        assertThat(hub.shopAt(new Point(29, 11))).contains("keeper");
+        assertThat(hub.shopAt(new Point(20, 15))).isEmpty();
         assertThat(hub.zones()).extracting(HubZone::name)
                 .containsExactlyInAnyOrder(
                         "Ночная улица", "Кузница", "Алхимическая лавка",

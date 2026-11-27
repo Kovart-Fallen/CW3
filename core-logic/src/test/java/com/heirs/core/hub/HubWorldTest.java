@@ -26,7 +26,8 @@ class HubWorldTest {
         return map(5, 5, collision, List.of(
                 object(1, "spawn", 1, 1, Map.of()),
                 object(2, "npc", 3, 1, Map.of("npcId", "blacksmith")),
-                object(3, "portal", 1, 3, Map.of("target", "dungeon"))));
+                object(3, "portal", 1, 3, Map.of("target", "dungeon")),
+                object(4, "shop", 3, 3, Map.of("interior", "blacksmith"))));
     }
 
     @Test
@@ -39,6 +40,25 @@ class HubWorldTest {
         assertThat(hub.portalPosition()).isEqualTo(new Point(1, 3));
         assertThat(hub.portalDestination()).isEqualTo("dungeon");
         assertThat(hub.portalTarget()).isEmpty();
+        assertThat(hub.shops()).containsEntry(new Point(3, 3), "blacksmith");
+        assertThat(hub.shopAt(new Point(3, 3))).contains("blacksmith");
+        assertThat(hub.shopAt(new Point(2, 3))).isEmpty();
+        assertThat(hub.shopNearby(new Point(3, 3))).contains("blacksmith");
+        assertThat(hub.shopNearby(new Point(2, 3))).contains("blacksmith");
+        assertThat(hub.shopNearby(new Point(0, 0))).isEmpty();
+    }
+
+    @Test
+    void twoShopTriggersOnSameCell_areRejected() {
+        MapData map = map(5, 5, new int[25], List.of(
+                object(1, "spawn", 1, 1, Map.of()),
+                object(2, "portal", 1, 3, Map.of("target", "dungeon")),
+                object(3, "shop", 3, 3, Map.of("interior", "blacksmith")),
+                object(4, "shop", 3, 3, Map.of("interior", "alchemist"))));
+
+        assertThatThrownBy(() -> new HubWorld(map))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("two shop triggers");
     }
 
     @Test

@@ -16,7 +16,9 @@ class GameFlowTest {
 
     private static final Map<GamePhase, Set<GamePhase>> EXPECTED = Map.of(
             GamePhase.MAIN_MENU, Set.of(GamePhase.HUB),
-            GamePhase.HUB, Set.of(GamePhase.DIALOGUE, GamePhase.DUNGEON, GamePhase.MAIN_MENU),
+            GamePhase.HUB, Set.of(
+                    GamePhase.DIALOGUE, GamePhase.DUNGEON, GamePhase.INTERIOR, GamePhase.MAIN_MENU),
+            GamePhase.INTERIOR, Set.of(GamePhase.HUB),
             GamePhase.DIALOGUE, Set.of(GamePhase.HUB),
             GamePhase.DUNGEON, Set.of(GamePhase.RUN_SUMMARY),
             GamePhase.RUN_SUMMARY, Set.of(GamePhase.HEIR_SELECT),
@@ -36,6 +38,8 @@ class GameFlowTest {
         GameFlow f = new GameFlow();
         f.transition(GamePhase.HUB);
         f.transition(GamePhase.DIALOGUE);
+        f.transition(GamePhase.HUB);
+        f.transition(GamePhase.INTERIOR);
         f.transition(GamePhase.HUB);
         f.transition(GamePhase.DUNGEON);
         f.transition(GamePhase.RUN_SUMMARY);
@@ -80,6 +84,10 @@ class GameFlowTest {
         switch (phase) {
             case MAIN_MENU -> { }
             case HUB -> f.transition(GamePhase.HUB);
+            case INTERIOR -> {
+                f.transition(GamePhase.HUB);
+                f.transition(GamePhase.INTERIOR);
+            }
             case DIALOGUE -> {
                 f.transition(GamePhase.HUB);
                 f.transition(GamePhase.DIALOGUE);

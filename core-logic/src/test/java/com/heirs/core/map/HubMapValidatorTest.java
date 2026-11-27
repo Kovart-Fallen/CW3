@@ -29,6 +29,7 @@ class HubMapValidatorTest {
         list.add(obj(1, "spawn", 24, 24, Map.of()));
         list.add(obj(2, "npc", 24, 8, Map.of("npcId", "smith")));
         list.add(obj(3, "portal", 40, 40, Map.of("target", "dungeon")));
+        list.add(obj(4, "shop", 40, 24, Map.of("interior", "blacksmith")));
         return list;
     }
 
@@ -72,6 +73,38 @@ class HubMapValidatorTest {
         List<MapObject> objs = goodObjects();
         objs.set(2, obj(3, "portal", 40, 40, Map.of("target", "nowhere")));
         assertTrue(HubMapValidator.validate(map(objs, true)).stream().anyMatch(e -> e.contains("target=dungeon")));
+    }
+
+    @Test
+    void shopWithoutInterior_isReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(obj(5, "shop", 40, 8, Map.of()));
+        assertTrue(HubMapValidator.validate(map(objs, true)).stream()
+                .anyMatch(e -> e.contains("shop id=5 has no property interior")));
+    }
+
+    @Test
+    void duplicateShopInterior_isReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(obj(5, "shop", 40, 8, Map.of("interior", "blacksmith")));
+        assertTrue(HubMapValidator.validate(map(objs, true)).stream()
+                .anyMatch(e -> e.contains("duplicate shop interior 'blacksmith'")));
+    }
+
+    @Test
+    void twoShopTriggersOnSameCell_areReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(obj(5, "shop", 40, 24, Map.of("interior", "alchemist")));
+        assertTrue(HubMapValidator.validate(map(objs, true)).stream()
+                .anyMatch(e -> e.contains("two shop triggers on cell")));
+    }
+
+    @Test
+    void shopTriggerOnSolidTile_isReported() {
+        List<MapObject> objs = goodObjects();
+        objs.add(obj(5, "shop", 8, 8, Map.of("interior", "alchemist")));
+        assertTrue(HubMapValidator.validate(map(objs, true)).stream()
+                .anyMatch(e -> e.contains("shop id=5 trigger is placed on a solid tile")));
     }
 
     @Test

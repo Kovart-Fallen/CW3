@@ -1,5 +1,6 @@
 package com.heirs.core.map;
 
+import com.heirs.core.dungeon.Point;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -17,9 +18,11 @@ public final class HubMapValidator {
     public static final String TYPE_NPC = "npc";
     public static final String TYPE_PORTAL = "portal";
     public static final String TYPE_ZONE = "zone";
+    public static final String TYPE_SHOP = "shop";
     public static final String PROP_NPC_ID = "npcId";
     public static final String PROP_TARGET = "target";
     public static final String PROP_NAME = "name";
+    public static final String PROP_INTERIOR = "interior";
 
     private HubMapValidator() {
     }
@@ -56,6 +59,24 @@ public final class HubMapValidator {
                 errors.add("npc id=" + npc.id() + " has no property npcId");
             } else if (!npcIds.add(id)) {
                 errors.add("duplicate npcId '" + id + "'");
+            }
+        }
+
+        Set<String> interiors = new HashSet<>();
+        Set<Point> shopCells = new HashSet<>();
+        for (MapObject shop : map.objectsOfType(TYPE_SHOP)) {
+            String interior = shop.property(PROP_INTERIOR);
+            if (interior == null || interior.isBlank()) {
+                errors.add("shop id=" + shop.id() + " has no property interior");
+            } else if (!interiors.add(interior)) {
+                errors.add("duplicate shop interior '" + interior + "'");
+            }
+            Point cell = new Point(map.tileX(shop), map.tileY(shop));
+            if (!shopCells.add(cell)) {
+                errors.add("two shop triggers on cell " + cell);
+            }
+            if (map.isSolid(cell.x(), cell.y())) {
+                errors.add("shop id=" + shop.id() + " trigger is placed on a solid tile");
             }
         }
 

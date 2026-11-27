@@ -28,6 +28,7 @@ public final class HubWorld {
     private final String portalTarget;
     private final Map<Point, String> npcs;
     private final Map<Point, String> portals;
+    private final Map<Point, String> shops;
     private final List<HubZone> zones;
 
     private Point hero;
@@ -60,6 +61,16 @@ public final class HubWorld {
         portals = Map.copyOf(portalMap);
         portal = portals.keySet().iterator().next();
         portalTarget = portals.get(portal);
+
+        Map<Point, String> shopMap = new LinkedHashMap<>();
+        for (MapObject object : map.objectsOfType(HubMapValidator.TYPE_SHOP)) {
+            Point cell = cell(object);
+            String interior = object.property(HubMapValidator.PROP_INTERIOR);
+            if (shopMap.putIfAbsent(cell, interior) != null) {
+                throw new IllegalArgumentException("two shop triggers on cell " + cell);
+            }
+        }
+        shops = Map.copyOf(shopMap);
 
         List<HubZone> zoneList = new ArrayList<>();
         for (MapObject object : map.objectsOfType(HubMapValidator.TYPE_ZONE)) {
@@ -96,6 +107,34 @@ public final class HubWorld {
 
     public Map<Point, String> portals() {
         return portals;
+    }
+
+    /** Триггеры входа в интерьеры: клетка двери → идентификатор лавки. */
+    public Map<Point, String> shops() {
+        return shops;
+    }
+
+    public Optional<String> shopAt(Point cell) {
+        Objects.requireNonNull(cell, "cell");
+        return Optional.ofNullable(shops.get(cell));
+    }
+
+    /**
+     * Вход в лавку: сначала клетка двери под героем, затем соседние. Приоритет двери нужен,
+     * потому что NPC обычно стоит вплотную к порогу.
+     */
+    public Optional<String> shopNearby(Point cell) {
+        Optional<String> here = shopAt(cell);
+        if (here.isPresent()) {
+            return here;
+        }
+        for (Point neighbour : cell.neighbors4()) {
+            Optional<String> id = shopAt(neighbour);
+            if (id.isPresent()) {
+                return id;
+            }
+        }
+        return Optional.empty();
     }
 
     public List<HubZone> zones() {
