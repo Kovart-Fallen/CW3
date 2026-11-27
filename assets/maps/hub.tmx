@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="40" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="26">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="29">
  <tileset firstgid="1" name="hub" tilewidth="16" tileheight="16" tilecount="64" columns="16">
   <image source="../tilesets/hub.png" width="256" height="64"/>
  </tileset>
- <layer id="1" name="ground" width="40" height="28">
+ <layer id="1" name="ground" width="40" height="28" locked="1">
   <data encoding="csv">
 20,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,20,
 20,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,20,
@@ -47,14 +47,14 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,59,0,0,0,0,0,59,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,0,0,0,0,0,58,0,0,58,0,0,0,58,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,26,26,28,25,25,25,25,25,0,25,25,29,27,27,27,27,27,27,27,26,26,26,26,30,27,27,27,27,27,27,27,0,25,25,12,63,12,0,0,
+0,26,26,28,25,25,25,25,25,0,25,25,29,27,27,27,27,27,27,27,26,26,26,26,30,27,27,27,27,27,27,27,0,25,25,34,63,34,0,0,
 0,0,34,0,0,0,0,0,0,40,0,34,0,0,0,0,0,0,0,0,0,34,0,0,0,0,0,0,0,0,0,34,35,0,0,33,0,33,0,0,
-0,0,33,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,
+0,0,33,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,12,0,12,0,0,
 0,0,12,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,
 0,36,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,36,8,0,0,11,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,11,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,10,0,0,0,0,0,0,0,0,39,0,0,0,0,0,
-0,37,0,0,0,0,0,12,0,0,38,0,0,0,0,0,0,12,0,0,0,0,0,8,0,0,0,12,0,0,0,0,0,0,37,0,0,0,0,0,
+0,37,0,0,0,0,0,34,0,0,38,0,0,0,0,0,0,34,0,0,0,0,0,8,0,0,0,34,0,0,0,0,0,0,37,0,0,0,0,0,
 0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,39,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,37,0,0,0,35,0,0,0,0,0,0,0,0,0,39,0,0,0,0,0,0,
 0,0,25,25,25,25,25,25,25,25,25,28,0,26,26,26,26,26,26,29,0,27,27,27,27,27,27,27,27,27,27,30,25,25,25,25,25,25,25,0,
@@ -67,7 +67,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
- <layer id="3" name="collision" width="40" height="28" visible="0">
+ <layer id="3" name="collision" width="40" height="28" visible="0" locked="1">
   <data encoding="csv">
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -99,61 +99,133 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 </data>
  </layer>
- <objectgroup id="4" name="objects">
-  <object id="1" name="spawn" class="spawn" x="328" y="248"><point/></object>
-  <object id="2" name="Кузнец" class="npc" x="104" y="184">
-   <properties><property name="npcId" value="blacksmith"/></properties><point/>
+ <objectgroup id="4" name="objects" locked="1">
+  <object id="1" name="spawn" type="spawn" x="328" y="248">
+   <point/>
   </object>
-  <object id="3" name="Алхимик" class="npc" x="248" y="312">
-   <properties><property name="npcId" value="alchemist"/></properties><point/>
+  <object id="2" name="Кузнец" type="npc" x="104" y="184">
+   <properties>
+    <property name="npcId" value="blacksmith"/>
+   </properties>
+   <point/>
   </object>
-  <object id="4" name="Хранитель рода" class="npc" x="456" y="184">
-   <properties><property name="npcId" value="keeper"/></properties><point/>
+  <object id="3" name="Алхимик" type="npc" x="248" y="312">
+   <properties>
+    <property name="npcId" value="alchemist"/>
+   </properties>
+   <point/>
   </object>
-  <object id="5" name="Спуск в подземелье" class="portal" x="584" y="168">
-   <properties><property name="target" value="dungeon"/></properties><point/>
+  <object id="4" name="Хранитель рода" type="npc" x="456" y="184">
+   <properties>
+    <property name="npcId" value="keeper"/>
+   </properties>
+   <point/>
   </object>
-  <object id="6" name="Ночная улица" class="zone" x="16" y="160" width="608" height="176">
-   <properties><property name="name" value="Ночная улица"/></properties>
+  <object id="5" name="Спуск в подземелье" type="portal" x="584" y="168">
+   <properties>
+    <property name="target" value="dungeon"/>
+   </properties>
+   <point/>
   </object>
-  <object id="7" name="Кузница" class="zone" x="48" y="144" width="112" height="64">
-   <properties><property name="name" value="Кузница"/></properties>
+  <object id="6" name="Ночная улица" type="zone" x="16" y="160" width="608" height="176">
+   <properties>
+    <property name="name" value="Ночная улица"/>
+   </properties>
   </object>
-  <object id="8" name="Алхимическая лавка" class="zone" x="192" y="288" width="128" height="64">
-   <properties><property name="name" value="Алхимическая лавка"/></properties>
+  <object id="7" name="Кузница" type="zone" x="48" y="144" width="112" height="64">
+   <properties>
+    <property name="name" value="Кузница"/>
+   </properties>
   </object>
-  <object id="9" name="Архив наследников" class="zone" x="384" y="144" width="144" height="64">
-   <properties><property name="name" value="Архив наследников"/></properties>
+  <object id="8" name="Алхимическая лавка" type="zone" x="192" y="288" width="128" height="64">
+   <properties>
+    <property name="name" value="Алхимическая лавка"/>
+   </properties>
   </object>
-  <object id="10" name="Портал в подземелье" class="zone" x="560" y="112" width="64" height="80">
-   <properties><property name="name" value="Портал в подземелье"/></properties>
+  <object id="9" name="Архив наследников" type="zone" x="384" y="144" width="144" height="64">
+   <properties>
+    <property name="name" value="Архив наследников"/>
+   </properties>
   </object>
-  <object id="11" name="Фонарь" class="lamp" x="40" y="184"><point/></object>
-  <object id="12" name="Фонарь" class="lamp" x="184" y="184"><point/></object>
-  <object id="13" name="Фонарь" class="lamp" x="344" y="184"><point/></object>
-  <object id="14" name="Фонарь" class="lamp" x="504" y="184"><point/></object>
-  <object id="15" name="Фонарь" class="lamp" x="120" y="280"><point/></object>
-  <object id="16" name="Фонарь" class="lamp" x="280" y="280"><point/></object>
-  <object id="17" name="Фонарь" class="lamp" x="440" y="280"><point/></object>
-  <object id="18" name="Фонарь" class="lamp" x="568" y="168"><point/></object>
-  <object id="19" name="Фонарь" class="lamp" x="600" y="168"><point/></object>
-  <object id="20" name="anvil" class="prop" x="128" y="176" width="16" height="16">
-   <properties><property name="kind" value="anvil"/></properties>
+  <object id="10" name="Портал в подземелье" type="zone" x="560" y="112" width="64" height="80">
+   <properties>
+    <property name="name" value="Портал в подземелье"/>
+   </properties>
   </object>
-  <object id="21" name="counter" class="prop" x="64" y="176" width="16" height="16">
-   <properties><property name="kind" value="counter"/></properties>
+  <object id="11" name="Фонарь" type="lamp" x="40" y="184">
+   <point/>
   </object>
-  <object id="22" name="cauldron" class="prop" x="272" y="304" width="16" height="16">
-   <properties><property name="kind" value="cauldron"/></properties>
+  <object id="12" name="Фонарь" type="lamp" x="184" y="184">
+   <point/>
   </object>
-  <object id="23" name="potion_shelf" class="prop" x="208" y="304" width="16" height="16">
-   <properties><property name="kind" value="potion_shelf"/></properties>
+  <object id="13" name="Фонарь" type="lamp" x="344" y="184">
+   <point/>
   </object>
-  <object id="24" name="bookshelf" class="prop" x="416" y="176" width="16" height="16">
-   <properties><property name="kind" value="bookshelf"/></properties>
+  <object id="14" name="Фонарь" type="lamp" x="504" y="184">
+   <point/>
   </object>
-  <object id="25" name="cabinet" class="prop" x="480" y="176" width="16" height="16">
-   <properties><property name="kind" value="cabinet"/></properties>
+  <object id="15" name="Фонарь" type="lamp" x="120" y="280">
+   <point/>
+  </object>
+  <object id="16" name="Фонарь" type="lamp" x="280" y="280">
+   <point/>
+  </object>
+  <object id="17" name="Фонарь" type="lamp" x="440" y="280">
+   <point/>
+  </object>
+  <object id="18" name="Фонарь" type="lamp" x="568" y="168">
+   <point/>
+  </object>
+  <object id="19" name="Фонарь" type="lamp" x="600" y="168">
+   <point/>
+  </object>
+  <object id="20" name="anvil" type="prop" x="128" y="176" width="16" height="16">
+   <properties>
+    <property name="kind" value="anvil"/>
+   </properties>
+  </object>
+  <object id="21" name="counter" type="prop" x="64" y="176" width="16" height="16">
+   <properties>
+    <property name="kind" value="counter"/>
+   </properties>
+  </object>
+  <object id="22" name="cauldron" type="prop" x="272" y="304" width="16" height="16">
+   <properties>
+    <property name="kind" value="cauldron"/>
+   </properties>
+  </object>
+  <object id="23" name="potion_shelf" type="prop" x="208" y="304" width="16" height="16">
+   <properties>
+    <property name="kind" value="potion_shelf"/>
+   </properties>
+  </object>
+  <object id="24" name="bookshelf" type="prop" x="416" y="176" width="16" height="16">
+   <properties>
+    <property name="kind" value="bookshelf"/>
+   </properties>
+  </object>
+  <object id="25" name="cabinet" type="prop" x="480" y="176" width="16" height="16">
+   <properties>
+    <property name="kind" value="cabinet"/>
+   </properties>
+  </object>
+  <object id="26" name="Дверь кузницы" type="shop" x="120" y="184">
+   <properties>
+    <property name="interior" value="blacksmith"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="27" name="Дверь алхимической лавки" type="shop" x="264" y="312">
+   <properties>
+    <property name="interior" value="alchemist"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="28" name="Дверь архива" type="shop" x="472" y="184">
+   <properties>
+    <property name="interior" value="keeper"/>
+   </properties>
+   <point/>
   </object>
  </objectgroup>
 </map>
