@@ -8,7 +8,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.assets.loaders.resolvers.ClasspathFileHandleResolver;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
@@ -81,9 +80,8 @@ class GameAssetsHeadlessTest {
                     GameAssets.loadMap(Gdx.files.classpath(shop.mapPath())));
 
             assertThat(interior.npcId()).as(shop.id()).isEqualTo(shop.id());
-            assertThat(interior.map().width()).as(shop.id()).isEqualTo(shop.mapWidth());
-            assertThat(interior.map().height()).as(shop.id()).isEqualTo(shop.mapHeight());
-            assertThat(interior.props()).as(shop.id()).isNotEmpty();
+            assertThat(interior.map().width()).as(shop.id()).isBetween(16, 22);
+            assertThat(interior.map().height()).as(shop.id()).isBetween(10, 13);
         }
     }
 
@@ -94,29 +92,15 @@ class GameAssetsHeadlessTest {
             TiledMap map = loader.load(shop.mapPath());
             try {
                 assertThat(map.getProperties().get("width", Integer.class))
-                        .as(shop.id()).isEqualTo(shop.mapWidth());
+                        .as(shop.id()).isBetween(16, 22);
+                assertThat(map.getTileSets().getTileSet("roguelike"))
+                        .as(shop.id() + ": второй тайлсет").isNotNull();
                 assertThat(map.getLayers().get("ground")).as(shop.id()).isNotNull();
                 assertThat(map.getLayers().get("collision").isVisible())
                         .as(shop.id() + ": collision не должен рисоваться").isFalse();
             } finally {
                 map.dispose();
             }
-        }
-    }
-
-    @Test
-    void propSheetHasAllInteriorFurnitureSprites() {
-        Texture sheet = new Texture(Gdx.files.classpath("sprites/hub_props.png"));
-        try {
-            var regions = PropSprites.regions(sheet);
-
-            assertThat(regions).hasSize(PropSprites.KINDS.size());
-            assertThat(regions.keySet()).contains(
-                    "anvil", "cauldron", "counter", "table", "stool", "barrel",
-                    "chest", "armor", "weapon_rack", "crystal_ball",
-                    "bookshelf2", "bookshelf3", "bookshelf4", "table_cloth", "forge");
-        } finally {
-            sheet.dispose();
         }
     }
 

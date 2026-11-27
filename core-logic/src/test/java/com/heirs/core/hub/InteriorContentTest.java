@@ -12,26 +12,21 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Контентные проверки интерьеров лавок и их триггеров в реальном hub.tmx. */
+/** Контентные проверки трёх разных интерьеров лавок и их триггеров в реальном hub.tmx. */
 class InteriorContentTest {
 
-    private static final List<String> SHOPS = List.of("blacksmith", "alchemist", "keeper");
-    private static final List<String> PROP_KINDS = List.of(
-            "anvil", "cauldron", "potion_shelf", "bookshelf", "cabinet", "counter",
-            "table", "stool", "barrel", "chest", "armor", "weapon_rack",
-            "crystal_ball", "shelf", "bookshelf2", "bookshelf3", "bookshelf4",
-            "table_cloth", "forge");
-
-    private record Expected(int width, int height, Point spawn, Point exit, Point npc) {
+    /** Ожидаемая раскладка: размер, появление, выход, место NPC и предметы с коллизией. */
+    private record Layout(int width, int height, Point spawn, Point exit, Point npc,
+                          List<String> propKinds) {
     }
 
-    private static final Map<String, Expected> EXPECTED = Map.of(
-            "blacksmith", new Expected(22, 14,
-                    new Point(10, 11), new Point(10, 13), new Point(7, 4)),
-            "alchemist", new Expected(20, 13,
-                    new Point(10, 10), new Point(10, 12), new Point(10, 6)),
-            "keeper", new Expected(24, 14,
-                    new Point(12, 11), new Point(12, 13), new Point(12, 5)));
+    private static final Map<String, Layout> LAYOUTS = Map.of(
+            "blacksmith", new Layout(20, 13, new Point(10, 11), new Point(10, 12),
+                    new Point(10, 4), List.of("anvil")),
+            "alchemist", new Layout(18, 11, new Point(9, 9), new Point(9, 10),
+                    new Point(8, 4), List.of("cauldron", "cauldron")),
+            "keeper", new Layout(22, 11, new Point(10, 9), new Point(10, 10),
+                    new Point(10, 2), List.of()));
 
     private static MapData load(String resource) {
         try (InputStream in = InteriorContentTest.class.getResourceAsStream(resource)) {
@@ -47,42 +42,33 @@ class InteriorContentTest {
     }
 
     @Test
-    void everyShopInterior_hasItsOwnLayoutAndFurniture() {
-        for (String shopId : SHOPS) {
-            Expected expected = EXPECTED.get(shopId);
+    void everyShopInterior_matchesItsDesignedLayout() {
+        for (Map.Entry<String, Layout> entry : LAYOUTS.entrySet()) {
+            String shopId = entry.getKey();
+            Layout layout = entry.getValue();
             InteriorMap interior = loadInterior(shopId);
 
-            assertThat(interior.map().width()).as(shopId).isEqualTo(expected.width());
-            assertThat(interior.map().height()).as(shopId).isEqualTo(expected.height());
-            assertThat(interior.spawn()).as(shopId).isEqualTo(expected.spawn());
-            assertThat(interior.exit()).as(shopId).isEqualTo(expected.exit());
-            assertThat(interior.npcCell()).as(shopId).isEqualTo(expected.npc());
+            assertThat(interior.map().width()).as(shopId).isEqualTo(layout.width());
+            assertThat(interior.map().height()).as(shopId).isEqualTo(layout.height());
+            assertThat(interior.spawn()).as(shopId).isEqualTo(layout.spawn());
+            assertThat(interior.exit()).as(shopId).isEqualTo(layout.exit());
+            assertThat(interior.npcCell()).as(shopId).isEqualTo(layout.npc());
             assertThat(interior.npcId()).as(shopId).isEqualTo(shopId);
-            assertThat(interior.props()).as(shopId).hasSizeGreaterThan(20);
-            assertThat(interior.map().isSolid(interior.exit().x(), interior.exit().y()))
+            assertThat(interior.props())
+                    .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
+                    .containsExactlyInAnyOrderElementsOf(layout.propKinds());
+            assertThat(interior.map().isSolid(layout.exit().x(), layout.exit().y()))
                     .as(shopId + ": дверь должна быть проходимой").isFalse();
             assertThat(InteriorMap.validate(interior.map())).as(shopId).isEmpty();
         }
     }
 
     @Test
-    void shopFurniture_usesKnownSpritesAndChoosesTypicalKinds() {
-        assertThat(loadInterior("blacksmith").props())
-                .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("forge", "anvil", "armor", "weapon_rack", "counter");
-        assertThat(loadInterior("alchemist").props())
-                .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("cauldron", "potion_shelf", "crystal_ball", "table_cloth", "counter");
-        assertThat(loadInterior("keeper").props())
-                .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("bookshelf", "bookshelf2", "bookshelf3", "bookshelf4",
-                        "shelf", "counter", "table_cloth");
-
-        for (String shopId : SHOPS) {
-            assertThat(loadInterior(shopId).props())
-                    .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                    .allMatch(PROP_KINDS::contains);
-        }
+    void shopInteriors_areNotIdenticalTemplates() {
+        assertThat(LAYOUTS.values().stream().map(Layout::width).distinct().count())
+                .as("разные комнаты — разные размеры").isGreaterThan(1);
+        assertThat(loadInterior("keeper").props()).isEmpty();
+        assertThat(loadInterior("alchemist").props()).hasSize(2);
     }
 
     @Test

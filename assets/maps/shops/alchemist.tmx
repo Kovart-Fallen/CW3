@@ -1,291 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="20" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="41">
- <tileset firstgid="1" name="interiors" tilewidth="16" tileheight="16" tilecount="132" columns="12" spacing="1">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="18" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="6">
+ <tileset firstgid="1" name="interiors" tilewidth="16" tileheight="16" spacing="1" tilecount="132" columns="12">
   <image source="../../tilesets/interiors.png" width="203" height="186"/>
  </tileset>
- <layer id="1" name="ground" width="20" height="13">
+ <tileset firstgid="133" name="roguelike" tilewidth="16" tileheight="16" spacing="1" tilecount="486" columns="27">
+  <image source="../../tilesets/roguelike-indoors.png" width="458" height="305"/>
+ </tileset>
+ <layer id="1" name="ground" width="18" height="11">
   <data encoding="csv">
-58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,58,
-58,49,49,49,49,49,49,58,49,49,49,49,49,49,49,49,49,49,49,58,
-58,49,49,49,49,49,51,58,49,49,49,49,49,52,49,49,49,49,49,58,
-58,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,58,
-58,49,50,49,50,51,49,58,49,49,49,49,49,49,49,51,52,49,49,58,
-58,49,49,49,52,50,49,49,49,49,49,49,49,49,49,49,50,49,49,58,
-58,49,49,49,49,49,49,49,13,14,1,14,13,49,49,49,49,49,49,58,
-58,49,49,49,49,49,49,49,1,1,1,1,1,49,49,49,49,49,49,58,
-58,49,49,51,49,49,49,49,13,14,1,14,13,49,49,49,52,49,49,58,
-58,49,49,49,49,49,49,49,49,49,49,52,49,49,49,49,49,49,49,58,
-58,49,49,49,49,49,49,49,49,51,49,49,49,49,49,49,49,49,49,58,
-58,49,49,49,49,49,49,49,49,49,50,49,49,49,49,49,49,49,49,58,
-58,58,58,58,58,58,58,58,58,58,46,58,58,58,58,58,58,58,58,58,
+265,265,265,265,265,265,265,265,265,265,265,265,265,265,265,265,265,265,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,58,
+58,58,58,58,58,58,58,58,58,46,58,58,58,58,58,58,58,58,
   </data>
  </layer>
- <layer id="2" name="decor" width="20" height="13">
+ <layer id="2" name="decor" width="18" height="11">
   <data encoding="csv">
-0,0,0,0,0,55,0,0,0,0,0,0,0,0,56,0,0,0,0,0,
-0,0,0,0,0,0,0,30,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-30,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,30,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-30,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,30,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,151,0,0,0,0,0,0,0,0,0,0,0,0,
+0,462,463,0,0,0,0,149,0,0,0,0,0,0,462,463,0,0,
+0,0,0,0,180,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,133,134,135,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,574,574,574,574,574,574,0,0,0,0,0,0,
+0,0,0,0,0,581,0,0,0,0,0,0,0,0,0,0,0,0,
+0,462,0,0,0,0,0,0,0,0,0,0,0,0,0,0,463,0,
+0,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,149,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   </data>
  </layer>
- <layer id="3" name="collision" width="20" height="13" visible="0">
+ <layer id="3" name="collision" width="18" height="11" visible="0">
   <data encoding="csv">
-1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-1,0,0,0,0,0,0,1,0,1,1,1,0,0,0,0,0,1,1,1,
-1,1,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,1,
-1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,
-1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,
-1,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,1,
-1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
-1,0,0,1,1,1,0,0,1,1,0,1,1,0,1,1,1,0,0,1,
-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
-1,1,1,0,0,1,1,1,0,0,0,0,0,0,0,0,1,0,0,1,
-1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,
-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
-1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+1,1,1,0,0,0,0,1,0,0,0,0,0,0,1,1,0,1,
+1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,
+1,0,0,1,1,1,0,0,0,0,0,1,0,0,0,0,0,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+1,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,
+1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
+1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,
   </data>
  </layer>
  <objectgroup id="4" name="objects">
-  <object id="1" name="spawn" type="spawn" x="160" y="160">
+  <object id="1" name="spawn" type="spawn" x="144" y="144">
 <point/>
   </object>
-  <object id="2" name="exit" type="exit" x="160" y="192">
+  <object id="2" name="exit" type="exit" x="144" y="160">
 <point/>
   </object>
-  <object id="3" name="npc" type="npc" x="160" y="96">
+  <object id="3" name="npc" type="npc" x="128" y="64">
    <properties>
     <property name="npcId" value="alchemist"/>
    </properties>
 <point/>
   </object>
-  <object id="4" name="counter" type="prop" x="128" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="counter"/>
-   </properties>
-
-  </object>
-  <object id="5" name="counter" type="prop" x="144" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="counter"/>
-   </properties>
-
-  </object>
-  <object id="6" name="counter" type="prop" x="176" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="counter"/>
-   </properties>
-
-  </object>
-  <object id="7" name="counter" type="prop" x="192" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="counter"/>
-   </properties>
-
-  </object>
-  <object id="8" name="potion_shelf" type="prop" x="128" y="80" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="9" name="potion_shelf" type="prop" x="192" y="80" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="10" name="cauldron" type="prop" x="48" y="48" width="16" height="16">
+  <object id="4" name="cauldron" type="prop" x="176" y="48" width="16" height="16">
    <properties>
     <property name="kind" value="cauldron"/>
    </properties>
 
   </object>
-  <object id="11" name="table_cloth" type="prop" x="64" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="table_cloth"/>
-   </properties>
-
-  </object>
-  <object id="12" name="stool" type="prop" x="48" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="13" name="stool" type="prop" x="80" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="14" name="potion_shelf" type="prop" x="16" y="32" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="15" name="potion_shelf" type="prop" x="32" y="32" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="16" name="potion_shelf" type="prop" x="144" y="16" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="17" name="potion_shelf" type="prop" x="160" y="16" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="18" name="potion_shelf" type="prop" x="176" y="16" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="19" name="table_cloth" type="prop" x="96" y="144" width="16" height="16">
-   <properties>
-    <property name="kind" value="table_cloth"/>
-   </properties>
-
-  </object>
-  <object id="20" name="stool" type="prop" x="80" y="144" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="21" name="stool" type="prop" x="112" y="144" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="22" name="shelf" type="prop" x="16" y="80" width="16" height="16">
-   <properties>
-    <property name="kind" value="shelf"/>
-   </properties>
-
-  </object>
-  <object id="23" name="shelf" type="prop" x="16" y="96" width="16" height="16">
-   <properties>
-    <property name="kind" value="shelf"/>
-   </properties>
-
-  </object>
-  <object id="24" name="barrel" type="prop" x="16" y="144" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
-   </properties>
-
-  </object>
-  <object id="25" name="barrel" type="prop" x="32" y="144" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
-   </properties>
-
-  </object>
-  <object id="26" name="chest" type="prop" x="16" y="160" width="16" height="16">
-   <properties>
-    <property name="kind" value="chest"/>
-   </properties>
-
-  </object>
-  <object id="27" name="barrel" type="prop" x="32" y="160" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
-   </properties>
-
-  </object>
-  <object id="28" name="crystal_ball" type="prop" x="256" y="48" width="16" height="16">
-   <properties>
-    <property name="kind" value="crystal_ball"/>
-   </properties>
-
-  </object>
-  <object id="29" name="potion_shelf" type="prop" x="272" y="16" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="30" name="potion_shelf" type="prop" x="288" y="16" width="16" height="16">
-   <properties>
-    <property name="kind" value="potion_shelf"/>
-   </properties>
-
-  </object>
-  <object id="31" name="shelf" type="prop" x="288" y="32" width="16" height="16">
-   <properties>
-    <property name="kind" value="shelf"/>
-   </properties>
-
-  </object>
-  <object id="32" name="barrel" type="prop" x="288" y="48" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
-   </properties>
-
-  </object>
-  <object id="33" name="cabinet" type="prop" x="288" y="80" width="16" height="16">
-   <properties>
-    <property name="kind" value="cabinet"/>
-   </properties>
-
-  </object>
-  <object id="34" name="table" type="prop" x="240" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="table"/>
-   </properties>
-
-  </object>
-  <object id="35" name="stool" type="prop" x="224" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="36" name="stool" type="prop" x="256" y="112" width="16" height="16">
-   <properties>
-    <property name="kind" value="stool"/>
-   </properties>
-
-  </object>
-  <object id="37" name="cauldron" type="prop" x="256" y="144" width="16" height="16">
+  <object id="5" name="cauldron" type="prop" x="240" y="96" width="16" height="16">
    <properties>
     <property name="kind" value="cauldron"/>
-   </properties>
-
-  </object>
-  <object id="38" name="barrel" type="prop" x="288" y="128" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
-   </properties>
-
-  </object>
-  <object id="39" name="chest" type="prop" x="288" y="160" width="16" height="16">
-   <properties>
-    <property name="kind" value="chest"/>
-   </properties>
-
-  </object>
-  <object id="40" name="barrel" type="prop" x="272" y="160" width="16" height="16">
-   <properties>
-    <property name="kind" value="barrel"/>
    </properties>
 
   </object>

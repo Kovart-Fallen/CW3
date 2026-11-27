@@ -3,7 +3,6 @@ package com.heirs.game.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
@@ -23,7 +22,6 @@ import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.DialogueOverlay;
 import com.heirs.game.ui.GameAssets;
 import com.heirs.game.ui.Labels;
-import com.heirs.game.ui.PropSprites;
 import com.heirs.game.ui.UiSkin;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,14 +37,12 @@ import java.util.Set;
 public final class InteriorScreen extends BaseScreen {
 
     private static final int TILE = 16;
+    private static final float VIEW_W = 22 * 16;
+    private static final float VIEW_H = 13 * 16;
     private static final float MOVE_SPEED = 3.2f;
     private static final float ACTOR_FEET_OFFSET = 8f;
     private static final float NPC_DRAW_SIZE = 24f;
-    private static final int TORCH_GID = 30;
-    private static final float WALL_SHADOW_DEPTH = 14f;
     private static final Color NPC_HINT = Color.valueOf("9be36b");
-    private static final Color WALL_SHADOW = new Color(0f, 0f, 0f, 0.24f);
-    private static final Color CLEAR = new Color(0f, 0f, 0f, 0f);
 
     private final ShopType shop;
     private final InteriorMap interior;
@@ -58,8 +54,6 @@ public final class InteriorScreen extends BaseScreen {
     private final Texture npcSheet;
     private final Map<String, TextureRegion> propRegions;
     private final Texture propSheet;
-    private final Texture warmGlow;
-    private final Texture coolGlow;
     private final DialogueOverlay dialogue;
 
     private String error;
@@ -69,8 +63,12 @@ public final class InteriorScreen extends BaseScreen {
     private float stateTime;
 
     public InteriorScreen(HeirsGame game) {
-        super(game, requireShop(game).worldWidth(), requireShop(game).worldHeight());
-        shop = requireShop(game);
+        super(game, VIEW_W, VIEW_H);
+        ShopType selected = ctx.interiorTarget;
+        if (selected == null) {
+            throw new IllegalStateException("interior target is not selected");
+        }
+        shop = selected;
 
         InteriorMap loadedInterior = null;
         FreeMovement loadedMovement = null;
@@ -79,13 +77,11 @@ public final class InteriorScreen extends BaseScreen {
         ActorSprite loadedHero = null;
         Texture loadedNpcSheet = null;
         Texture loadedPropSheet = null;
-        Texture loadedWarmGlow = null;
-        Texture loadedCoolGlow = null;
         Map<String, TextureRegion> loadedNpcRegions = Map.of();
         Map<String, TextureRegion> loadedPropRegions = Map.of();
         try {
             loadedInterior = new InteriorMap(
-                    GameAssets.loadMap(Gdx.files.internal(shop.mapPath())));
+                    GameAssets.loadMap(Gdx.files.internal(selected.mapPath())));
             Set<Point> blocked = new HashSet<>();
             blocked.add(loadedInterior.npcCell());
             for (var prop : loadedInterior.props()) {
@@ -95,7 +91,7 @@ public final class InteriorScreen extends BaseScreen {
             }
             loadedMovement = new FreeMovement(
                     loadedInterior.map(), blocked, loadedInterior.spawn());
-            loadedMap = new TmxMapLoader().load(shop.mapPath());
+            loadedMap = new TmxMapLoader().load(selected.mapPath());
             loadedRenderer = new OrthogonalTiledMapRenderer(loadedMap, ctx.batch);
 
             HeroClass heroClass = ctx.session.meta().heir() == null
@@ -106,15 +102,17 @@ public final class InteriorScreen extends BaseScreen {
             loadedNpcSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             loadedPropSheet = new Texture(Gdx.files.internal("sprites/hub_props.png"));
             loadedPropSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-            loadedWarmGlow = new Texture(Gdx.files.internal("sprites/glow_warm.png"));
-            loadedWarmGlow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            loadedCoolGlow = new Texture(Gdx.files.internal("sprites/glow_cool.png"));
-            loadedCoolGlow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             loadedNpcRegions = Map.of(
                     "blacksmith", new TextureRegion(loadedNpcSheet, 0, 0, 32, 32),
                     "alchemist", new TextureRegion(loadedNpcSheet, 32, 0, 32, 32),
                     "keeper", new TextureRegion(loadedNpcSheet, 64, 0, 32, 32));
-            loadedPropRegions = PropSprites.regions(loadedPropSheet);
+            loadedPropRegions = Map.of(
+                    "anvil", new TextureRegion(loadedPropSheet, 0, 0, 16, 16),
+                    "cauldron", new TextureRegion(loadedPropSheet, 16, 0, 16, 16),
+                    "potion_shelf", new TextureRegion(loadedPropSheet, 32, 0, 16, 16),
+                    "bookshelf", new TextureRegion(loadedPropSheet, 48, 0, 16, 16),
+                    "cabinet", new TextureRegion(loadedPropSheet, 64, 0, 16, 16),
+                    "counter", new TextureRegion(loadedPropSheet, 80, 0, 16, 16));
         } catch (RuntimeException e) {
             error = e.getMessage();
         }
@@ -127,17 +125,7 @@ public final class InteriorScreen extends BaseScreen {
         npcSheet = loadedNpcSheet;
         propRegions = loadedPropRegions;
         propSheet = loadedPropSheet;
-        warmGlow = loadedWarmGlow;
-        coolGlow = loadedCoolGlow;
         dialogue = new DialogueOverlay(ctx, loadedNpcRegions);
-    }
-
-    private static ShopType requireShop(HeirsGame game) {
-        ShopType shop = game.ctx().interiorTarget;
-        if (shop == null) {
-            throw new IllegalStateException("interior target is not selected");
-        }
-        return shop;
     }
 
     @Override
@@ -246,20 +234,25 @@ public final class InteriorScreen extends BaseScreen {
         float mapH = interior.map().height() * TILE;
         float x = movement.x() * TILE;
         float y = (interior.map().height() - movement.y()) * TILE;
-        x = Math.max(halfW, Math.min(mapW - halfW, x));
-        y = Math.max(halfH, Math.min(mapH - halfH, y));
-        worldCamera.position.set(x, y, 0f);
+        worldCamera.position.set(clampAxis(x, halfW, mapW), clampAxis(y, halfH, mapH), 0f);
         worldCamera.update();
+    }
+
+    /** Меньшая комната целиком центрируется в окне; большая следует за героем, не выходя за край. */
+    private static float clampAxis(float position, float half, float mapSize) {
+        if (mapSize <= 2f * half) {
+            return mapSize / 2f;
+        }
+        return Math.max(half, Math.min(mapSize - half, position));
     }
 
     private void drawWorld() {
         worldViewport.apply();
         mapRenderer.setView(worldCamera);
         mapRenderer.render();
-        drawWallShadows();
 
         List<Drawable> drawables = drawables();
-        drawShadows(drawables);
+        drawActorShadows(drawables);
 
         ctx.batch.setProjectionMatrix(worldCamera.combined);
         ctx.batch.begin();
@@ -269,50 +262,6 @@ public final class InteriorScreen extends BaseScreen {
                     drawable.size(), drawable.size());
         }
         ctx.batch.end();
-        drawGlows();
-    }
-
-    /** Тёплые пятна факелов и горна, холодное свечение кристалла. */
-    private void drawGlows() {
-        if (warmGlow == null || coolGlow == null) {
-            return;
-        }
-        var map = interior.map();
-        float mapHeight = map.height();
-        ctx.batch.setProjectionMatrix(worldCamera.combined);
-        ctx.batch.begin();
-        ctx.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
-        if (map.hasLayer("decor")) {
-            for (int y = 0; y < map.height(); y++) {
-                for (int x = 0; x < map.width(); x++) {
-                    if (map.gid("decor", x, y) == TORCH_GID) {
-                        drawGlow(warmGlow, x + 0.5f, mapHeight - y - 0.5f, 32f, 0.20f);
-                    }
-                }
-            }
-        }
-        for (var prop : interior.props()) {
-            String kind = prop.property(InteriorMap.PROP_KIND);
-            int x = map.tileX(prop);
-            int y = map.tileY(prop);
-            if ("forge".equals(kind)) {
-                drawGlow(warmGlow, x + 0.5f, mapHeight - y - 0.5f, 56f, 0.30f);
-            } else if ("crystal_ball".equals(kind)) {
-                drawGlow(coolGlow, x + 0.5f, mapHeight - y - 0.5f, 32f, 0.20f);
-            }
-        }
-        ctx.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-        ctx.batch.setColor(Color.WHITE);
-        ctx.batch.end();
-    }
-
-    private void drawGlow(Texture texture, float centerX, float centerY,
-                          float size, float alpha) {
-        ctx.batch.setColor(1f, 1f, 1f, alpha);
-        ctx.batch.draw(texture,
-                centerX * TILE - size / 2f,
-                centerY * TILE - size / 2f,
-                size, size);
     }
 
     private List<Drawable> drawables() {
@@ -345,37 +294,16 @@ public final class InteriorScreen extends BaseScreen {
         return drawables;
     }
 
-    /** Мягкая тень от верхней и боковых стен: пол не выглядит плоским. */
-    private void drawWallShadows() {
-        var map = interior.map();
-        float mapW = map.width() * TILE;
-        float mapH = map.height() * TILE;
+    private void drawActorShadows(List<Drawable> drawables) {
         ctx.shapes.setProjectionMatrix(worldCamera.combined);
         ctx.shapes.begin(ShapeType.Filled);
-        ctx.shapes.rect(TILE, mapH - TILE - WALL_SHADOW_DEPTH,
-                mapW - TILE * 2f, WALL_SHADOW_DEPTH,
-                CLEAR, CLEAR, WALL_SHADOW, WALL_SHADOW);
-        ctx.shapes.rect(TILE, TILE, WALL_SHADOW_DEPTH, mapH - TILE * 2f,
-                WALL_SHADOW, CLEAR, CLEAR, WALL_SHADOW);
-        ctx.shapes.rect(mapW - TILE - WALL_SHADOW_DEPTH, TILE,
-                WALL_SHADOW_DEPTH, mapH - TILE * 2f,
-                CLEAR, WALL_SHADOW, WALL_SHADOW, CLEAR);
-        ctx.shapes.end();
-        ctx.shapes.setColor(Color.WHITE);
-    }
-
-    private void drawShadows(List<Drawable> drawables) {
-        ctx.shapes.setProjectionMatrix(worldCamera.combined);
-        ctx.shapes.begin(ShapeType.Filled);
+        ctx.shapes.setColor(0f, 0f, 0f, 0.35f);
         for (Drawable drawable : drawables) {
-            float centerX = drawable.drawX() + drawable.size() / 2f;
-            if (drawable.actor()) {
-                ctx.shapes.setColor(0f, 0f, 0f, 0.35f);
-                ctx.shapes.ellipse(centerX - 8f, drawable.drawY() - 1f, 16f, 4f);
-            } else {
-                ctx.shapes.setColor(0f, 0f, 0f, 0.22f);
-                ctx.shapes.ellipse(centerX - 6f, drawable.drawY() - 1f, 12f, 3f);
+            if (!drawable.actor()) {
+                continue;
             }
+            float centerX = drawable.drawX() + drawable.size() / 2f;
+            ctx.shapes.ellipse(centerX - 8f, drawable.drawY() - 1f, 16f, 4f);
         }
         ctx.shapes.end();
         ctx.shapes.setColor(Color.WHITE);
@@ -386,38 +314,33 @@ public final class InteriorScreen extends BaseScreen {
         var heir = meta.heir();
         float width = uiViewport.getWorldWidth();
         float height = uiViewport.getWorldHeight();
-        // Карточка героя справа: слева остаётся видимой рабочая зона (горн, стол алхимика).
-        float heroX = width - 450f;
-        float shopX = 10f;
         drawUi(() -> {
-            ctx.ui.panel(ctx.batch, heroX, height - 130f, 440f, 122f);
+            ctx.ui.panel(ctx.batch, 10f, height - 130f, 440f, 122f);
             String heroClass = heir == null ? "—" : Labels.heroClass(heir.heroClass());
             String ability = heir == null ? "—" : Labels.ability(heir.ability());
-            ctx.ui.slot(ctx.batch, heroX + 6f, height - 112f, 54f);
+            ctx.ui.slot(ctx.batch, 16f, height - 112f, 54f);
             ctx.ui.icon(ctx.batch,
                     heir == null ? "sword" : switch (heir.heroClass()) {
                         case WARRIOR -> "sword";
                         case ARCHER -> "bow";
                         case MAGE -> "staff";
                     },
-                    heroX + 13f, height - 105f, 40f);
+                    23f, height - 105f, 40f);
             ctx.font.setColor(Color.WHITE);
-            ctx.font.draw(ctx.batch, heir == null ? "Наследник" : heir.name(),
-                    heroX + 66f, height - 24f);
+            ctx.font.draw(ctx.batch, heir == null ? "Наследник" : heir.name(), 76f, height - 24f);
             ctx.smallFont.setColor(UiSkin.MUTED);
-            ctx.smallFont.draw(ctx.batch, heroClass + " · " + ability,
-                    heroX + 66f, height - 46f);
+            ctx.smallFont.draw(ctx.batch, heroClass + " · " + ability, 76f, height - 46f);
             ctx.smallFont.draw(ctx.batch,
                     "Черта: " + (heir == null ? "—" : Labels.trait(heir.trait())),
-                    heroX + 66f, height - 64f);
-            drawMeta("coin", String.valueOf(meta.gold()), heroX + 66f, height - 96f);
-            drawMeta("gem", "поколение " + meta.generation(), heroX + 168f, height - 96f);
-            drawMeta("stairs", "глубина " + meta.bestDepth(), heroX + 320f, height - 96f);
+                    76f, height - 64f);
+            drawMeta("coin", String.valueOf(meta.gold()), 76f, height - 96f);
+            drawMeta("gem", "поколение " + meta.generation(), 178f, height - 96f);
+            drawMeta("stairs", "глубина " + meta.bestDepth(), 330f, height - 96f);
 
-            ctx.ui.panel(ctx.batch, shopX, height - 54f, 330f, 40f);
+            ctx.ui.panel(ctx.batch, width - 340f, height - 54f, 330f, 40f);
             ctx.font.setColor(UiSkin.GOLD);
             ctx.font.draw(ctx.batch, shop.displayName(),
-                    shopX, height - 27f, 330f, Align.center, false);
+                    width - 340f, height - 27f, 330f, Align.center, false);
 
             if (!dialogue.isOpen() && nearNpc()) {
                 ctx.ui.panel(ctx.batch, width / 2f - 220f, 42f, 440f, 34f);
@@ -486,12 +409,6 @@ public final class InteriorScreen extends BaseScreen {
         }
         if (propSheet != null) {
             propSheet.dispose();
-        }
-        if (warmGlow != null) {
-            warmGlow.dispose();
-        }
-        if (coolGlow != null) {
-            coolGlow.dispose();
         }
     }
 

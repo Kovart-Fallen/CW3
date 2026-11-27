@@ -86,7 +86,7 @@ class AssetsPresenceTest {
         assertEquals(32, npcs.getHeight());
         BufferedImage props = ImageIO.read(
                 Path.of("..", "assets", "sprites", "hub_props.png").toFile());
-        assertEquals(304, props.getWidth(), "19 props of 16 px");
+        assertEquals(96, props.getWidth());
         assertEquals(16, props.getHeight());
         BufferedImage glow = ImageIO.read(
                 Path.of("..", "assets", "sprites", "glow_warm.png").toFile());
@@ -96,6 +96,10 @@ class AssetsPresenceTest {
                 Path.of("..", "assets", "tilesets", "interiors.png").toFile());
         assertEquals(203, interiors.getWidth(), "12 tiles of 16 px + 1 px spacing");
         assertEquals(186, interiors.getHeight(), "11 tiles of 16 px + 1 px spacing");
+        BufferedImage roguelike = ImageIO.read(
+                Path.of("..", "assets", "tilesets", "roguelike-indoors.png").toFile());
+        assertEquals(458, roguelike.getWidth(), "27 tiles of 16 px + 1 px spacing");
+        assertEquals(305, roguelike.getHeight(), "18 tiles of 16 px + 1 px spacing");
     }
 
     @Test
