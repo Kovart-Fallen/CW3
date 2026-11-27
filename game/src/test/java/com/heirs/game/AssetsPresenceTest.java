@@ -86,7 +86,7 @@ class AssetsPresenceTest {
         assertEquals(32, npcs.getHeight());
         BufferedImage props = ImageIO.read(
                 Path.of("..", "assets", "sprites", "hub_props.png").toFile());
-        assertEquals(96, props.getWidth());
+        assertEquals(304, props.getWidth(), "19 props of 16 px");
         assertEquals(16, props.getHeight());
         BufferedImage glow = ImageIO.read(
                 Path.of("..", "assets", "sprites", "glow_warm.png").toFile());

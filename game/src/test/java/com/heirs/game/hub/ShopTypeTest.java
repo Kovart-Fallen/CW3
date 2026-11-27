@@ -17,6 +17,10 @@ class ShopTypeTest {
             assertThat(shop.displayName()).isNotBlank();
             assertThat(shop.npcName()).isNotBlank();
             assertThat(shop.mapPath()).startsWith("maps/shops/").endsWith(".tmx");
+            assertThat(shop.mapWidth()).isPositive();
+            assertThat(shop.mapHeight()).isPositive();
+            assertThat(shop.worldWidth()).isEqualTo(shop.mapWidth() * 16f);
+            assertThat(shop.worldHeight()).isEqualTo(shop.mapHeight() * 16f);
             assertThat(ids.add(shop.id())).as("id %s", shop.id()).isTrue();
             assertThat(maps.add(shop.mapPath())).as("map %s", shop.mapPath()).isTrue();
         }

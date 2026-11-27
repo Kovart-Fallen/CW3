@@ -16,6 +16,22 @@ import org.junit.jupiter.api.Test;
 class InteriorContentTest {
 
     private static final List<String> SHOPS = List.of("blacksmith", "alchemist", "keeper");
+    private static final List<String> PROP_KINDS = List.of(
+            "anvil", "cauldron", "potion_shelf", "bookshelf", "cabinet", "counter",
+            "table", "stool", "barrel", "chest", "armor", "weapon_rack",
+            "crystal_ball", "shelf", "bookshelf2", "bookshelf3", "bookshelf4",
+            "table_cloth", "forge");
+
+    private record Expected(int width, int height, Point spawn, Point exit, Point npc) {
+    }
+
+    private static final Map<String, Expected> EXPECTED = Map.of(
+            "blacksmith", new Expected(22, 14,
+                    new Point(10, 11), new Point(10, 13), new Point(7, 4)),
+            "alchemist", new Expected(20, 13,
+                    new Point(10, 10), new Point(10, 12), new Point(10, 6)),
+            "keeper", new Expected(24, 14,
+                    new Point(12, 11), new Point(12, 13), new Point(12, 5)));
 
     private static MapData load(String resource) {
         try (InputStream in = InteriorContentTest.class.getResourceAsStream(resource)) {
@@ -31,18 +47,19 @@ class InteriorContentTest {
     }
 
     @Test
-    void everyShopInterior_hasSpawnExitNpcAndFurniture() {
+    void everyShopInterior_hasItsOwnLayoutAndFurniture() {
         for (String shopId : SHOPS) {
+            Expected expected = EXPECTED.get(shopId);
             InteriorMap interior = loadInterior(shopId);
 
-            assertThat(interior.map().width()).as(shopId).isEqualTo(20);
-            assertThat(interior.map().height()).as(shopId).isEqualTo(12);
-            assertThat(interior.spawn()).as(shopId).isEqualTo(new Point(10, 9));
-            assertThat(interior.exit()).as(shopId).isEqualTo(new Point(10, 11));
-            assertThat(interior.npcCell()).as(shopId).isEqualTo(new Point(10, 3));
+            assertThat(interior.map().width()).as(shopId).isEqualTo(expected.width());
+            assertThat(interior.map().height()).as(shopId).isEqualTo(expected.height());
+            assertThat(interior.spawn()).as(shopId).isEqualTo(expected.spawn());
+            assertThat(interior.exit()).as(shopId).isEqualTo(expected.exit());
+            assertThat(interior.npcCell()).as(shopId).isEqualTo(expected.npc());
             assertThat(interior.npcId()).as(shopId).isEqualTo(shopId);
-            assertThat(interior.props()).as(shopId).isNotEmpty();
-            assertThat(interior.map().isSolid(10, 11))
+            assertThat(interior.props()).as(shopId).hasSizeGreaterThan(20);
+            assertThat(interior.map().isSolid(interior.exit().x(), interior.exit().y()))
                     .as(shopId + ": дверь должна быть проходимой").isFalse();
             assertThat(InteriorMap.validate(interior.map())).as(shopId).isEmpty();
         }
@@ -52,19 +69,19 @@ class InteriorContentTest {
     void shopFurniture_usesKnownSpritesAndChoosesTypicalKinds() {
         assertThat(loadInterior("blacksmith").props())
                 .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("anvil", "counter");
+                .contains("forge", "anvil", "armor", "weapon_rack", "counter");
         assertThat(loadInterior("alchemist").props())
                 .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("cauldron", "potion_shelf", "counter");
+                .contains("cauldron", "potion_shelf", "crystal_ball", "table_cloth", "counter");
         assertThat(loadInterior("keeper").props())
                 .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                .contains("bookshelf", "cabinet", "counter");
+                .contains("bookshelf", "bookshelf2", "bookshelf3", "bookshelf4",
+                        "shelf", "counter", "table_cloth");
 
         for (String shopId : SHOPS) {
             assertThat(loadInterior(shopId).props())
                     .extracting(prop -> prop.property(InteriorMap.PROP_KIND))
-                    .allMatch(kind -> List.of("anvil", "counter", "cauldron", "potion_shelf",
-                            "bookshelf", "cabinet").contains(kind));
+                    .allMatch(PROP_KINDS::contains);
         }
     }
 

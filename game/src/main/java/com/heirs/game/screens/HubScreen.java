@@ -24,6 +24,7 @@ import com.heirs.game.sprites.ActorSprite;
 import com.heirs.game.ui.DialogueOverlay;
 import com.heirs.game.ui.GameAssets;
 import com.heirs.game.ui.Labels;
+import com.heirs.game.ui.PropSprites;
 import com.heirs.game.ui.UiSkin;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -110,13 +111,7 @@ public final class HubScreen extends BaseScreen {
                     "blacksmith", new TextureRegion(loadedNpcSheet, 0, 0, 32, 32),
                     "alchemist", new TextureRegion(loadedNpcSheet, 32, 0, 32, 32),
                     "keeper", new TextureRegion(loadedNpcSheet, 64, 0, 32, 32));
-            loadedPropRegions = Map.of(
-                    "anvil", new TextureRegion(loadedPropSheet, 0, 0, 16, 16),
-                    "cauldron", new TextureRegion(loadedPropSheet, 16, 0, 16, 16),
-                    "potion_shelf", new TextureRegion(loadedPropSheet, 32, 0, 16, 16),
-                    "bookshelf", new TextureRegion(loadedPropSheet, 48, 0, 16, 16),
-                    "cabinet", new TextureRegion(loadedPropSheet, 64, 0, 16, 16),
-                    "counter", new TextureRegion(loadedPropSheet, 80, 0, 16, 16));
+            loadedPropRegions = PropSprites.regions(loadedPropSheet);
         } catch (RuntimeException e) {
             error = e.getMessage();
         }
