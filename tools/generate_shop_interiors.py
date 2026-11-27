@@ -108,7 +108,7 @@ def map_xml(shop):
                                   props={"kind": kind}))
         oid += 1
     return f'''<?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="{W}" height="{H}" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="{oid}">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="{W}" height="{H}" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="{oid}">
  <tileset firstgid="1" name="interiors" tilewidth="16" tileheight="16" tilecount="132" columns="12" spacing="1">
   <image source="../../tilesets/interiors.png" width="203" height="186"/>
  </tileset>
