@@ -178,7 +178,8 @@ def build(room):
 
 
 def layer_xml(layer_id, name, width, height, data, visible=True):
-    rows = "\n".join(",".join(str(v) for v in row) + "," for row in data)
+    # Tiled считает слой повреждённым, если CSV заканчивается запятой после последней клетки.
+    rows = ",\n".join(",".join(str(v) for v in row) for row in data)
     hidden = "" if visible else ' visible="0"'
     return (f' <layer id="{layer_id}" name="{name}" width="{width}" height="{height}"{hidden}>\n'
             f'  <data encoding="csv">\n{rows}\n  </data>\n </layer>\n')

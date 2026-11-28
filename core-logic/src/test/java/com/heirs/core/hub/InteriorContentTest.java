@@ -8,6 +8,7 @@ import com.heirs.core.map.TmxMapParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,19 @@ class InteriorContentTest {
                 .as("разные комнаты — разные размеры").isGreaterThan(1);
         assertThat(loadInterior("keeper").props()).isEmpty();
         assertThat(loadInterior("alchemist").props()).hasSize(2);
+    }
+
+    @Test
+    void rawTmx_hasNoTrailingCommaInCsv_likeTiledWrites() throws IOException {
+        for (String shopId : LAYOUTS.keySet()) {
+            String resource = "/maps/shops/" + shopId + ".tmx";
+            try (InputStream in = InteriorContentTest.class.getResourceAsStream(resource)) {
+                assertThat(in).as("asset %s", resource).isNotNull();
+                String xml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                assertThat(xml).as("%s: Tiled считает запятую перед </data> повреждением",
+                        shopId).doesNotContainPattern(",\\s*</data>");
+            }
+        }
     }
 
     @Test
